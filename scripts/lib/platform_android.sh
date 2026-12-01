@@ -178,6 +178,30 @@ android_stop_emulator() {
 }
 
 # ---------------------------------------------------------------------------
+# Runtime permissions
+#
+# Nobody is around to tap "Allow" on an emulator, and a pending permission dialog
+# stalls the flow that raised it: since Android 16 the host page waits for
+# ACCESS_LOCAL_NETWORK before it will contact a homeserver on the LAN, which is
+# exactly where the test homeserver lives (10.0.2.2). Granting up front keeps the
+# app on the same code path a consenting user takes. Permissions that the running
+# API level does not know about just fail here, so every grant is best effort.
+# ---------------------------------------------------------------------------
+android_grant_permissions() {
+    local app_id="art.substitution.substitution"
+    local permission
+    for permission in \
+        android.permission.ACCESS_LOCAL_NETWORK \
+        android.permission.POST_NOTIFICATIONS \
+        android.permission.ACCESS_FINE_LOCATION \
+        android.permission.ACCESS_COARSE_LOCATION; do
+        adb -s "$ANDROID_DEVICE_ID" shell pm grant "$app_id" "$permission" \
+            2>/dev/null || true
+    done
+    log_info "Granted runtime permissions to $app_id (unsupported ones skipped)"
+}
+
+# ---------------------------------------------------------------------------
 # Test runner
 # ---------------------------------------------------------------------------
 
@@ -287,6 +311,15 @@ run_android_tests() {
         log_warn "Pre-build failed or timed out (exit $prebuild_exit) — tests will likely fail due to build errors"
     else
         log_success "Pre-build complete — subsequent flutter test calls will use incremental build"
+        # Install the freshly built APK so runtime permissions can be granted before
+        # the first test file runs; `flutter test` then reuses this installation.
+        if adb -s "$ANDROID_DEVICE_ID" install -r \
+            "build/app/outputs/flutter-apk/app-debug.apk" \
+            >"${RESULTS_DIR}/android-install.log" 2>&1; then
+            android_grant_permissions
+        else
+            log_warn "Pre-install failed — tests will install the APK themselves"
+        fi
     fi
 
     # -----------------------------------------------------------------
@@ -366,6 +399,8 @@ run_android_tests() {
             adb -s "$ANDROID_DEVICE_ID" shell am force-stop art.substitution.substitution 2>/dev/null || true
             adb -s "$ANDROID_DEVICE_ID" shell am kill art.substitution.substitution 2>/dev/null || true
             adb -s "$ANDROID_DEVICE_ID" shell pm clear art.substitution.substitution 2>/dev/null || true
+            # pm clear revokes grants, so the retry would sit on a permission dialog.
+            android_grant_permissions
             sleep 10
 
             : > "$file_log"
