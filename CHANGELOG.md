@@ -113,6 +113,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `flutter_quill` 11 cannot satisfy, and the in-app wizard needs no dependency at all.
 
 ### Fixed
+- **Synapse 1.166 silently corrupted the test fixture (release-blocking).** Synapse now rejects
+  `createRoom` when the creator also appears in `m.room.power_levels.users`, so every seeded room
+  came back as "already exists" without a name, join rules or directory entry — a third of the
+  Linux integration shards then failed on room names and room-directory search, far from the
+  cause. The fixture no longer lists the creator (its level 100 is implicit), treats only
+  `M_ROOM_IN_USE` as a pre-existing room, and aborts when the public directory ends up empty.
+  The Synapse image is pinned to `v1.166.0` so the test environment stops drifting.
 - **Android CI shards never started an emulator.** The emulator steps asked for
   `api-level: 37.0`, which YAML reads as the float `37.0` and GitHub passes on as the string
   `37`. sdkmanager then looked for `platforms;android-37`, which does not exist because Android

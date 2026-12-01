@@ -71,7 +71,11 @@ services:
   # persist across runs, but server data and database state are fresh
   # on each startup. This is ideal for testing.
   matrix-synapse:
-    image: matrixdotorg/synapse:latest
+    # Pinned on purpose. `latest` drifted under us: Synapse 1.166 started rejecting createRoom
+    # payloads that list the creator in m.room.power_levels, which silently degraded every
+    # seeded test room (no name, no join rules, no directory entry) and broke a third of the
+    # Linux integration shards. Bump deliberately, re-run ./scripts/test.sh afterwards.
+    image: matrixdotorg/synapse:v1.166.0
     depends_on:
       postgres:
         condition: service_healthy

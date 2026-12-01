@@ -212,8 +212,35 @@ def login_user(user_id: str, password: str) -> Optional[str]:
         return None
 
 
+def whoami(access_token: str) -> Optional[str]:
+    """Resolve the user id an access token belongs to."""
+    response = requests.get(
+        f"{SYNAPSE_URL}/_matrix/client/v3/account/whoami",
+        headers={"Authorization": f"Bearer {access_token}"},
+    )
+    if response.status_code == 200:
+        return response.json().get("user_id")
+    return None
+
+
 def create_room(access_token: str, room_name: str, topic: str) -> Optional[str]:
     """Create a test room."""
+    # Synapse rejects createRoom outright when the creator is listed in the power level map
+    # ("Creator user @x must not appear in content.users"), because the creator's level 100 is
+    # implicit. Listing all three test users therefore used to fail every room with a 400 that
+    # the caller then mistook for "room already exists" — leaving rooms without a name, join
+    # rule or directory entry. Ask who the token belongs to and leave that user out.
+    creator = whoami(access_token)
+    power_users = {
+        user_id: 100
+        for user_id in (
+            "@testuser1:test.matrix.local",
+            "@testuser2:test.matrix.local",
+            "@testadmin:test.matrix.local",
+        )
+        if user_id != creator
+    }
+
     payload = {
         "visibility": "public",
         "room_alias_name": room_name,
@@ -233,11 +260,7 @@ def create_room(access_token: str, room_name: str, topic: str) -> Optional[str]:
             {
                 "type": "m.room.power_levels",
                 "content": {
-                    "users": {
-                        "@testuser1:test.matrix.local": 100,
-                        "@testuser2:test.matrix.local": 100,
-                        "@testadmin:test.matrix.local": 100,
-                    },
+                    "users": power_users,
                     "users_default": 0,
                     "events_default": 0,
                     "state_default": 50,
@@ -259,13 +282,21 @@ def create_room(access_token: str, room_name: str, topic: str) -> Optional[str]:
         headers=headers,
     )
 
+    try:
+        errcode = response.json().get("errcode", "")
+    except ValueError:
+        errcode = ""
+
     if response.status_code in [200, 201]:
         data = response.json()
         room_id = data.get("room_id")
         print(f"✓ Created room: {room_name} ({room_id})")
         return room_id
-    elif response.status_code == 400:
-        # Try to resolve alias if creation failed
+    elif response.status_code == 400 and errcode == "M_ROOM_IN_USE":
+        # The alias is taken, so the room genuinely exists already (re-running the fixture).
+        # Any other 400 is a real failure: swallowing it used to hand back rooms that were
+        # missing their name, join rules and directory entry, and the integration tests then
+        # failed far away from the cause.
         alias = f"#{room_name}:test.matrix.local"
         resolve_resp = requests.get(
             f"{SYNAPSE_URL}/_matrix/client/v3/directory/room/{alias.replace('#', '%23')}"
@@ -307,8 +338,8 @@ def publish_room(access_token: str, room_id: str, use_admin_api: bool = False) -
         return False
 
 
-def verify_public_rooms(access_token: str) -> None:
-    """Verify that rooms appear in the public directory (for debugging)."""
+def verify_public_rooms(access_token: str) -> int:
+    """Report how many rooms the public directory offers, failing the run when none."""
     headers = {"Authorization": f"Bearer {access_token}"}
     response = requests.get(
         f"{SYNAPSE_URL}/_matrix/client/v3/publicRooms?limit=20",
@@ -320,16 +351,17 @@ def verify_public_rooms(access_token: str) -> None:
         print(f"  📋 Public room directory has {len(rooms)} room(s):")
         for room in rooms:
             print(f"    - {room.get('name', 'unnamed')} ({room.get('room_id', '?')})")
-    else:
-        print(
-            f"  ⚠ Could not query public rooms: {response.status_code} {response.text}"
-        )
+        return len(rooms)
+
+    print(
+        f"  ⚠ Could not query public rooms: {response.status_code} {response.text}"
+    )
+    return -1
 
 
 def join_room(access_token: str, room_id: str) -> bool:
     """Join a room."""
     headers = {"Authorization": f"Bearer {access_token}"}
-
     response = requests.post(
         f"{SYNAPSE_URL}/_matrix/client/v3/join/{room_id}",
         json={},
@@ -860,7 +892,14 @@ def main():
         verify_token = login_user(first_user["user_id"], first_user["password"])
         if verify_token:
             print()
-            verify_public_rooms(verify_token)
+            public_rooms = verify_public_rooms(verify_token)
+            # Integration tests look rooms up by name and through the room directory. If the
+            # directory is empty the fixture is broken, and continuing would only spread that
+            # breakage across a dozen unrelated-looking test failures.
+            if public_rooms == 0:
+                print()
+                print("✗ Public room directory is empty — test data was not seeded correctly")
+                sys.exit(1)
     print()
 
 
