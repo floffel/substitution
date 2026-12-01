@@ -198,7 +198,30 @@ android_grant_permissions() {
         adb -s "$ANDROID_DEVICE_ID" shell pm grant "$app_id" "$permission" \
             2>/dev/null || true
     done
-    log_info "Granted runtime permissions to $app_id (unsupported ones skipped)"
+    log_debug "Granted runtime permissions to $app_id (unsupported ones skipped)"
+}
+
+# ---------------------------------------------------------------------------
+# Post-mortem for a hung test file
+#
+# A permission dialog nobody tapped looks exactly like a stuck app from the
+# outside, so record who owns the screen and what the platform thinks of the
+# runtime permissions. Cheap, and it separates app bugs from harness bugs.
+# ---------------------------------------------------------------------------
+android_capture_diagnostics() {
+    local label="$1"
+    local app_id="art.substitution.substitution"
+    {
+        echo "--- diagnostics ($label) $(date -u +%H:%M:%S) ---"
+        adb -s "$ANDROID_DEVICE_ID" shell dumpsys window 2>/dev/null \
+            | grep -E "mCurrentFocus|mFocusedApp" || true
+        adb -s "$ANDROID_DEVICE_ID" shell dumpsys package "$app_id" 2>/dev/null \
+            | sed -n "/runtime permissions/,+9p" || true
+        adb -s "$ANDROID_DEVICE_ID" logcat -d -t 400 2>/dev/null \
+            | grep -iE "permissioncontroller|GrantPermissions|ActivityManager.*(START|Displayed|ANR|died)|substitution" \
+            | tail -25 || true
+        echo "--- end diagnostics ($label) ---"
+    } 2>&1
 }
 
 # ---------------------------------------------------------------------------
@@ -329,6 +352,7 @@ run_android_tests() {
             "build/app/outputs/flutter-apk/app-debug.apk" \
             >"${RESULTS_DIR}/android-install.log" 2>&1; then
             android_grant_permissions
+            log_info "Granted runtime permissions ahead of the first test file"
         else
             log_warn "Pre-install failed — tests will install the APK themselves"
         fi
@@ -390,12 +414,20 @@ run_android_tests() {
         # causes it to return stats from the wrong (last) run.
         local file_log="${RESULTS_DIR}/android-$(basename "$test_file" .dart).log"
         : > "$file_log"
+        # `flutter test` reinstalls the APK before every file, and a lost runtime
+        # grant shows up as the app waiting forever on a dialog nobody can tap.
+        android_grant_permissions
         run_with_timeout "$timeout" flutter "${common_args[@]}" --no-pub "$test_file" 2>&1 | tee -a "$file_log" | tee -a "$log_file"
         local exit_code=${PIPESTATUS[0]}
         parse_flutter_output "$file_log"
         local test_passed=$_PARSED_PASSED
         local test_failed=$_PARSED_FAILED
         local test_skipped=$_PARSED_SKIPPED
+
+        if [[ $exit_code -ne 0 ]]; then
+            android_capture_diagnostics "after $(basename "$test_file")" \
+                | tee -a "$file_log" | tee -a "$log_file"
+        fi
 
         # -----------------------------------------------------------------
         # Retry logic: if the test timed out OR exited non-zero AND produced
