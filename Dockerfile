@@ -1,6 +1,7 @@
-FROM ubuntu:22.04
+FROM ubuntu:24.04
 
 ENV TZ=UTC
+ENV DEBIAN_FRONTEND=noninteractive
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 # Install dependencies
@@ -18,8 +19,8 @@ RUN apt-get update && apt-get install -y \
     libglu1-mesa \
     libgtk-3-dev \
     python3 \
-    llvm-14-tools \
-    lld \
+    llvm-18-tools \
+    lld-18 \
     binutils \
     xvfb \
     x11-utils \
@@ -39,8 +40,8 @@ RUN apt-get update && apt-get install -y \
     libxdamage1 \
     libxxf86vm1 \
     libglvnd0 \
-    libgl1-mesa-glx \
-    libgles2-mesa \
+    libgl1 \
+    libgles2 \
     libegl1-mesa \
     fonts-dejavu \
     fonts-liberation \

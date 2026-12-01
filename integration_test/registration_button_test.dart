@@ -1,7 +1,6 @@
 import "package:integration_test/integration_test.dart";
 import 'dart:io' as dart_io;
-import 'package:flutter/material.dart';
-import 'package:introduction_screen/introduction_screen.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:substitution/main.dart' as app;
 import 'package:path_provider/path_provider.dart';
@@ -75,7 +74,7 @@ void main() {
           $.tester,
           () =>
               $(Key('ageGateConfirmButton')).exists ||
-              $(IntroductionScreen).exists ||
+              $(Key('onboardingWizard')).exists ||
               $(Key('loginUsernameInput')).exists ||
               $(Key('hostServerInput')).exists ||
               $(Scrollable).exists,

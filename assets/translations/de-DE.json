@@ -157,7 +157,8 @@
             "about_label": "Info",
             "ownfeeds_label": "Eigene Feeds",
             "profile_label": "Profil bearbeiten",
-            "security_label": "Sicherheit"
+            "security_label": "Sicherheit",
+            "show_tour_label": "Einführung erneut anzeigen"
         },
         "security": {
             "title": "Gerätesicherheit",
@@ -393,11 +394,46 @@
         "isNotLoggedIn": "Bitte logge dich erst ein",
         "buttons": {
             "next": "Weiter",
-            "back": "Zurück"
+            "back": "Zurück",
+            "skip": "Rundgang überspringen"
         },
         "welcome": {
             "title": "Willkommen zu Substitution",
             "desc": "...dem [neuen] soziale Netzwerk auf Basis von Matrix"
+        },
+        "tour": {
+            "hint": {
+                "host_first": "Wähle zuerst deinen Homeserver, um fortzufahren.",
+                "login_first": "Melde dich an, um fortzufahren."
+            },
+            "feed": {
+                "title": "Den Feed durchsuchen",
+                "desc": "Dein Start-Feed zeigt Beiträge aus allen Räumen, denen du folgst – neue zuerst.",
+                "tip1": "Zieh nach unten für neue Beiträge, scroll weiter für ältere.",
+                "tip2": "Tippe auf einen Beitrag, um ihn groß zu sehen, und reagiere, antworte oder teile ihn.",
+                "tip3": "Über die Suche findest du Beiträge aus allen Räumen, denen du folgst."
+            },
+            "create": {
+                "title": "Teile deine Kunst",
+                "desc": "Der Schreiben-Button veröffentlicht in einem Raum deiner Wahl. Kein Algorithmus entscheidet, wer deine Arbeiten sieht.",
+                "tip1": "Hänge Bilder, Videos, Dateien, Sticker, Sprachnachrichten oder deinen Standort an.",
+                "tip2": "Gestalte Texte mit Überschriften, Zitaten und Links im Editor.",
+                "tip3": "Antworten und Reaktionen bleiben am Kunstwerk – Feedback geht nicht verloren."
+            },
+            "rooms": {
+                "title": "Feeds sind Räume",
+                "desc": "Jeder Feed ist ein Matrix-Raum. Folge bestehenden Räumen oder betreibe deine eigene Galerie.",
+                "tip1": "Über den Tab „Entdecken“ findest du Räume, denen du folgen oder entfolgen kannst.",
+                "tip2": "Erstelle eigene Feeds unter Einstellungen > Feeds – für eine Galerie oder einen privaten Kreis.",
+                "tip3": "Raumrechte legen fest, wer posten, einladen oder moderieren darf."
+            },
+            "privacy": {
+                "title": "Deine Daten gehören dir",
+                "desc": "Substitution läuft im Matrix-Netzwerk: Dein Konto liegt auf einem frei gewählten Homeserver, verschlüsselte Räume bleiben Ende-zu-Ende verschlüsselt.",
+                "tip1": "Bestätige Geräte und sichere deine Schlüssel unter Einstellungen > Sicherheit.",
+                "tip2": "Lösche dein Konto unter Einstellungen > Profil, um deine Beiträge entfernen zu lassen.",
+                "tip3": "Keine Werbung, kein Tracking, keine zentrale Stelle über deinem Content."
+            }
         },
         "account": {
             "title": "Matrix Accounts",
@@ -507,7 +543,9 @@
             "send_complete": "Location shared!",
             "send_failed": "Failed to share location. Retry?",
             "send_start": "Sharing location...",
-            "use_current_location": "Use my current location"
+            "use_current_location": "Use my current location",
+            "system_button_hint": "Tippe auf die Schaltfläche, um einmalig deinen genauen Standort zu teilen.",
+            "system_button_unavailable": "Die System-Schaltfläche für den Standort ist hier nicht verfügbar. Stattdessen wird die normale Berechtigungsabfrage genutzt."
         },
         "reply_load_error": "Could not load the original post.",
         "send_cancel": "Cancel",

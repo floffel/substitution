@@ -7,6 +7,161 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **First-launch "how to use this app" tour.** After the age-gate disclaimer, the onboarding
+  wizard now teaches the app itself before asking for a server: four skippable pages covering the
+  home feed, publishing artwork, feeds-are-rooms, and the self-hosted/E2EE data model — each with
+  three concrete tips. Copy lives under `intro.tour.*` (English `en-US/GB/AU/IN` and German
+  `de-DE`; every other locale falls back to English).
+- **Translation fallback**: `useFallbackTranslations: true`, so keys the 70+ community
+  translations have not caught up with render English instead of raw dot paths.
+- **`scripts/check_16kb_alignment.py`** and a Play-release gate that runs it: every native
+  library's ELF `PT_LOAD` segments must declare a 16 KB-multiple alignment or the upload fails
+  (Play blocks non-compliant updates from 1 Feb 2027). App bundles keep `.so` entries
+  DEFLATE-compressed, so zip-offset inspection alone would check nothing; the script is
+  cross-validated against `zipalign -c -P 16`.
+- **Android 13+ notification permission.** `POST_NOTIFICATIONS` was declared in the manifest but
+  never requested, so every notification was dropped silently on API 33+. `NotificationService`
+  now asks for it while creating the notification channel (the system only shows the dialog while
+  the user has not decided yet) and logs when it stays denied.
+- **Replayable tour.** Settings → Preferences gained a "Show how-to tour" tile that opens the
+  onboarding wizard again, so the explanation is not limited to the very first launch.
+- **LAN homeservers keep working on Android 17.** Targeting API 37 makes
+  `ACCESS_LOCAL_NETWORK` (NEARBY_DEVICES group) mandatory for local-area-network traffic, which
+  would silently break self-hosted homeservers on the LAN. The permission is declared in the
+  manifest and requested through a new `art.substitution/local_network` channel in
+  `MainActivity`, driven by `LocalNetworkPermission`
+  (`lib/shared/services/local_network_permission.dart`) only when the chosen homeserver is a
+  private address (RFC1918, loopback, link-local, `.local`/`.lan`/`.home`/`.internal`, or a
+  single-label hostname) — 5 new unit tests cover the address classification. Play Console will
+  ask for a NEARBY_DEVICES justification: connect to a self-hosted homeserver on the LAN.
+- **One-time location sharing now uses the Android system location button.** Google Play
+  requires apps that target Android 17 and only need precise location for a one-time,
+  user-initiated action to ask through the platform's system-rendered location button instead of
+  the `ACCESS_FINE_LOCATION` permission (effective 27 January 2027) — and sharing a single pin
+  is exactly that case. `ACCESS_FINE_LOCATION` is therefore declared with
+  `android:usesPermissionFlags="onlyForLocationButton"` next to `USE_LOCATION_BUTTON`, the
+  button is embedded through a new hybrid-composition platform view
+  (`LocationButtonPlatformView.kt` plus
+  `lib/shared/widgets/location_button_view.dart`), and the location screen reveals it when the
+  GPS button is tapped (`lib/write/pages/locationmessage.dart`). Android 16 and older, iOS, web
+  and desktop keep using `geolocator`, and the screen falls back to the old permission dialog
+  if a device has no system renderer. Side effect in the Play Console: the "why is the location
+  button not sufficient" declaration no longer applies to this app — there is nothing left to
+  justify, precise location is only ever handed over by the user tapping the system button.
+
+
+### Changed
+- **Material library migration**: the app now builds on `package:material_ui` 1.12 and
+  `package:cupertino_ui` instead of the deprecated `package:flutter/material.dart` (158 files).
+  Flutter 3.50 marks the old import deprecated, which would otherwise fail `flutter analyze` in CI.
+  This also unblocked `google_fonts` 8 → 9, whose `*TextTheme()` helpers return `material_ui` types.
+- **Onboarding wizard is now first-party UI** (`PageView` + progress dots + gated steps) instead of
+  the `introduction_screen` package: blocked steps explain why (pick a homeserver, log in) instead
+  of leaving a dead button, and the tour can be skipped. Integration helpers look for
+  `Key('onboardingWizard')` / `introNextButton` / `introBackButton` / `introSkipButton`.
+- `easy_localization` 3.0.3 → 3.0.8.
+- **Toolchain**: CI pins Flutter `3.50.1` (was `3.47.3`) and JDK 21 (was 17); Dart SDK floor is
+  now `>=3.14.0` (the Dart version bundled with Flutter 3.50.1). Android builds require JDK 17+.
+- **Android build chain**: AGP `8.11.1` → `9.3.1`, Gradle `8.14.1` → `9.5.0`, Kotlin `2.3.0` →
+  `2.4.20`, Java/Kotlin bytecode 1.8 → 17, `desugar_jdk_libs` 2.1.4 → 2.1.5. `android/build.gradle`
+  now uses the Gradle 9 `layout.buildDirectory` APIs (`Project.buildDir` was removed in Gradle 9),
+  Jetifier is gone, and AGP 9's `android.builtInKotlin=false` is set explicitly.
+- **Google Play target-API compliance**: `targetSdk` 36 is what Play requires for new apps and
+  updates since 31 Aug 2026 (API 37 becomes mandatory 31 Aug 2027); `minSdk` resolves to 24 via
+  `flutter.minSdkVersion`, and `flutter_launcher_icons` now uses `min_sdk_android: 24`.
+- **`compileSdk` 37 + `compileSdkMinor 1`**: `androidx.core`/`core-ktx` 1.19 hard-fail the build
+  below API 37 ("Recommended action: update to compileSdk of at least 37, for example 37.1"),
+  and Android 17 ships minor SDK releases, so the platform package is `android-37.1`. Verified
+  with a real signed release bundle (`aapt2` reports `compileSdkVersion='37'`).
+  `targetSdk` is 37 as well, so the app opts into Android 17 runtime behavior now rather than
+  in a year; the change that would actually break this app is covered by the local-network
+  permission below. Verified end to end: `aapt2` reports `targetSdkVersion='37'`,
+  `compileSdkVersion='37'`, `minSdkVersion='24'`.
+- **Predictive back**: `android:enableOnBackInvokedCallback="true"` in the manifest, because at
+  targetSdk 36 and above Android 16 enables the predictive back animations by default and stops calling
+  `onBackPressed()` / dispatching `KEYCODE_BACK`, which Flutter's router back handling relies on.
+- **Package visibility**: added `<queries>` for `VIEW` (http/https/mailto), `SEND */*` and
+  `PROCESS_TEXT` intents, so `url_launcher`/`share_plus` keep working on Android 11+.
+- **WorkManager**: dropped the now-unneeded multidex dependency, and deliberately kept
+  `FOREGROUND_SERVICE_DATA_SYNC` out of the manifest. The only background work is a 15-minute
+  periodic task that never requests foreground execution, and `workmanager_android` already
+  declares `SystemForegroundService` as `foregroundServiceType="shortService"`. Declaring the
+  data-sync permission would put us in Play's "data sync" special foreground-service type
+  (Console declaration + demonstration video) while doing nothing functionally — the `dataSync`
+  type only appears with the `workmanager.enableDataSyncForegroundService=true` opt-in.
+- **Apple deployment targets**: iOS 14.0 → 15.0 and macOS 10.15 → 12.0 (Flutter 3.50 supports
+  iOS 15–27 and macOS 12–27).
+- **Dependencies** to latest: `matrix` 12→18, `sentry_flutter` 9→10, `flutter_local_notifications`
+  22→23, `flutter_vodozemac` 0.8→0.10, `infinite_scroll_pagination` 5→6, `dismissible_page` 1→2,
+  `flutter_quill` 11.5→11.6, `flutter_html` 3.0.0-beta.2→3.0.0, `workmanager` 0.10.7→0.10.10,
+  `patrol` 4.9→4.12, plus minor bumps across the rest (`shared_preferences` is now a real
+  constraint instead of `any`).
+- **Docker test image**: base `ubuntu:22.04` → `24.04` with the matching package names
+  (`llvm-18-tools`, `lld-18`, `libgl1`, `libgles2`).
+- **Transitive dependencies**: `flutter pub upgrade` picked up 41 resolvable bumps, including
+  `cupertino_ui` 1.0.2 → 1.1.7, `sqlite3` 3.5.2 → 3.9.2, `image`, `archive`, `timezone` and the
+  platform plugin implementations.
+- **CI actions**: `checkout` v7, `setup-java` v6, `setup-python` v7, `upload-artifact` v7,
+  `download-artifact` v8, `upload-pages-artifact` v5, `deploy-pages` v5; the Android emulator now
+  runs API `37.0` (was 29) with 3 GB RAM, i.e. the emulator now matches `targetSdk`; the action
+  passes `api-level` through verbatim and both `platforms;android-37.0` and
+  `system-images;android-37.0;default;x86_64` exist.
+
+### Removed
+- **`introduction_screen` dependency.** 5.x needs `flutter_keyboard_visibility` ^7, which
+  `flutter_quill` 11 cannot satisfy, and the in-app wizard needs no dependency at all.
+
+### Fixed
+- **16 KB page alignment for `armeabi-v7a` (Play-blocking).** Cargokit passes
+  `-Wl,-z,max-page-size=16384` only for `arm64-v8a` and `x86_64`, so the 32-bit ARM build of the
+  Rust `libvodozemac_bindings_dart.so` came out at `p_align=4096` while every other library was
+  aligned — exactly what Google Play rejects. The Play job now exports
+  `CARGO_ENCODED_RUSTFLAGS=$'-C\x1flink-arg=-Wl,-z,max-page-size=16384'` (Cargokit prepends it to
+  its own flags, and ignores plain `RUSTFLAGS`); all 24 libraries in the built bundle now pass the
+  ELF check and `zipalign -c -P 16`.
+- **Local release builds failed under AGP 9.** The release build type always referenced
+  `signingConfigs.release`, and AGP 9 aborts with "Keystore file not set for signing config
+  release" when `android/key.properties` is absent. The config is now applied only when that
+  file exists, so local builds produce an unsigned artifact while CI (which generates the file
+  from secrets) keeps signing. Both paths were built and verified.
+- **13 widget tests that had been failing** (all green now, 365 tests): the feed widget tests now
+  stub `prevBatch` so `SubstitutionService` stops waiting on an unstubbed `client.onSync` getter
+  that returned null, and the reaction test tears down the emoji picker dialog so its internal
+- **13 widget tests that had been failing** (all green now, 360 tests): the feed widget tests now
+  stub `prevBatch` so `SubstitutionService` stops waiting on an unstubbed `client.onSync` getter
+  that returned null, and the reaction test tears down the emoji picker dialog so its internal
+  timer is no longer pending at teardown.
+- **Linux container images could not build at all.** `libgconf-2-4` no longer exists on Ubuntu
+  24.04 (verified against a fresh noble container: it is the only name in the list that fails),
+  the pinned Flutter `3.24.5` predates the `>=3.14.0` SDK floor so `pub get` would fail, the
+  `get.docker.com/builds/...` CLI tarball URL is dead (403), and there was no Rust toolchain for
+  the Cargokit plugin. The images now install the Linux desktop `-dev` packages plus
+  clang/lld/cmake/ninja, Rust via rustup, Flutter `3.50.1`, cmdline-tools `13114758`, and pull
+  the Docker CLI from `download.docker.com`.
+- **Missing `CupertinoIcons` font.** The web build warned "Expected to find fonts for
+  {packages/cupertino_icons/CupertinoIcons}" because `cupertino_ui` references that glyph data;
+  `cupertino_icons` is now a dependency and the warning is gone.
+- Onboarding footer buttons wrap instead of overflowing when labels are long (e.g. before the
+  translations for the new tour keys land).
+- Tour copy now matches what the app actually does: the search field searches posts across all
+  followed rooms, rooms are followed from the **Discover** tab, own feeds are created under
+  Settings → Feeds, and account deletion lives under Settings → Profile.
+- Create-room alias validation: matrix 18 returns `GetRoomIdByAliasResponse` from
+  `getRoomIdByAlias`, so the old `existing != null` check was always true and reported every
+  free alias as taken. It now checks `existing.roomId`.
+- Feed pagination: `PagingControllerValue.keys`/`.pages` are non-nullable in
+  `infinite_scroll_pagination` 6, so the null checks that silently short-circuited cache and
+  page-key handling were removed, and `firstPageErrorIndicatorBuilder` takes `(context, error)`.
+- Fullscreen file viewer uses `DismissiblePageBackground.none()` for the dismissible background
+  (`backgroundColor` was removed in `dismissible_page` 2).
+
+### Kept on older majors
+- `connectivity_plus` `^7.3.1` — 7.3.2 pulls `dbus` 0.8 via `nm` 0.6 while `geolocator_linux`
+  still pins `dbus` ^0.7.3.
+- `html` `0.15.6` — `flutter_html` 3.0.0 calls `qs.matches()` from `package:html/src/query_selector.dart`,
+  which html 0.15.7 removed (verified: dart2js fails to compile with 0.15.7).
+
 ## [1.10.0] - 2026-09-08
 
 ### Added

@@ -22,7 +22,7 @@ jobs:
       shard_count: ${{ steps.set-shards.outputs.shard_count }}
       shard_matrix: ${{ steps.set-shards.outputs.shard_matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: set-shards
         run: |
           # Count integration test files
@@ -49,12 +49,12 @@ jobs:
     runs-on: ubuntu-latest
     name: 'Setup & Validation'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 'Setup Flutter'
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.3'
+          flutter-version: '3.50.1'
           cache: true
 
       - name: 'Install dependencies'
@@ -76,12 +76,12 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 'Setup Flutter'
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.3'
+          flutter-version: '3.50.1'
           cache: true
 
       - name: 'Install dependencies'
@@ -108,12 +108,12 @@ jobs:
     timeout-minutes: 50
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 'Setup Flutter'
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.3'
+          flutter-version: '3.50.1'
           cache: true
 
       - name: 'Install dependencies'
@@ -170,7 +170,7 @@ jobs:
     needs: [setup, plan-tests]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 'Install Linux desktop dependencies'
         run: |
@@ -186,7 +186,7 @@ jobs:
       - name: 'Setup Flutter'
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.3'
+          flutter-version: '3.50.1'
           cache: true
 
       - name: 'Setup Rust toolchain'
@@ -210,7 +210,7 @@ jobs:
             --dart-define=MATRIX_TEST_PASSWORD=testpass123
 
       - name: 'Upload Linux build artifact'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-build-bundle
           path: build/linux/x64/debug/bundle/
@@ -231,7 +231,7 @@ jobs:
     timeout-minutes: 40
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 'Create swap file'
         # GitHub-hosted ubuntu-latest runners have ~7 GB RAM with a small
@@ -279,7 +279,7 @@ jobs:
       - name: 'Setup Flutter'
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.3'
+          flutter-version: '3.50.1'
           cache: true
 
       - name: 'Install dependencies'
@@ -291,7 +291,7 @@ jobs:
         run: flutter config --enable-linux-desktop
 
       - name: 'Download Linux build artifact'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: linux-build-bundle
           path: build/linux/x64/debug/bundle/
@@ -401,7 +401,7 @@ jobs:
     timeout-minutes: 25
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 'Install Linux desktop dependencies'
         run: |
@@ -417,7 +417,7 @@ jobs:
       - name: 'Setup Flutter'
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.3'
+          flutter-version: '3.50.1'
           cache: true
 
       - name: 'Install dependencies'
@@ -429,7 +429,7 @@ jobs:
         run: flutter config --enable-linux-desktop
 
       - name: 'Download Linux build artifact'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: linux-build-bundle
           path: build/linux/x64/debug/bundle/
@@ -466,7 +466,7 @@ jobs:
 
       - name: 'Upload screenshots artifact'
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playstore-screenshots
           path: android_playstore/Screenshots/englisch/*.png
@@ -496,7 +496,7 @@ jobs:
     timeout-minutes: 90
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 'Select Xcode 26'
         # connectivity_plus >=7.1.0 uses NWPath.isUltraConstrained which is
@@ -560,7 +560,7 @@ jobs:
       - name: 'Setup Flutter'
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.3'
+          flutter-version: '3.50.1'
           cache: true
 
       - name: 'Setup Rust toolchain'
@@ -667,18 +667,18 @@ jobs:
     timeout-minutes: 90
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 'Setup Java'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
 
       - name: 'Setup Flutter'
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.3'
+          flutter-version: '3.50.1'
           cache: true
 
       - name: 'Setup Rust toolchain'
@@ -712,11 +712,18 @@ jobs:
           MATRIX_TEST_PASSWORD: testpass123
           ANDROID_TEST_TIMEOUT: 1800
         with:
-          api-level: 29
+          # Runs on the API level the app targets. Android 17 ships minor SDKs, so the packages
+          # are `platforms;android-37.0` and `system-images;android-37.0;default;x86_64` (there
+          # is no plain `android-37`); both exist, and the action passes `api-level` through as
+          # a string with no numeric validation. AOSP ("default") images are leaner and the app
+          # needs no Google APIs. For a runtime 16 KB page-size test, switch one job to
+          # `target: google_apis_ps16k` (also published for API 37.x) - see
+          # scripts/check_16kb_alignment.py for the static check that covers this today.
+          api-level: 37.0
           target: default
           arch: x86_64
           profile: pixel_4
-          ram-size: 2048M
+          ram-size: 3072M
           heap-size: 512M
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           emulator-boot-timeout: 900
@@ -742,11 +749,12 @@ jobs:
           MATRIX_TEST_PASSWORD: testpass123
           ANDROID_TEST_TIMEOUT: 1800
         with:
-          api-level: 29
+          # keep in sync with the primary Android emulator step
+          api-level: 37.0
           target: default
           arch: x86_64
           profile: pixel_4
-          ram-size: 2048M
+          ram-size: 3072M
           heap-size: 512M
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           emulator-boot-timeout: 900
@@ -844,7 +852,7 @@ jobs:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -874,19 +882,19 @@ jobs:
           echo "DELIMITER" >> $GITHUB_ENV
 
       - name: 'Setup Java'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
 
       - name: 'Setup Flutter'
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.3'
+          flutter-version: '3.50.1'
           cache: true
 
       - name: 'Setup Python'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
@@ -958,9 +966,24 @@ jobs:
 
       - name: 'Build App Bundle'
         run: |
+          # Cargokit only passes -Wl,-z,max-page-size=16384 for arm64-v8a and x86_64, so the
+          # armeabi-v7a build of the Rust vodozemac bindings links at 4 KB and Google Play
+          # rejects the upload. Cargokit prepends CARGO_ENCODED_RUSTFLAGS to the flags it
+          # generates itself, which makes this the only hook that reaches every ABI
+          # (plain RUSTFLAGS is ignored by Cargokit; the separator is cargo's \x1f).
+          # Verified locally: without this the armv7 lib stays at p_align=4096.
+          export CARGO_ENCODED_RUSTFLAGS=$'-C\x1flink-arg=-Wl,-z,max-page-size=16384'
           flutter build appbundle --release \
             --build-name=${{ steps.version_info.outputs.version_name }} \
             --build-number=${{ steps.version_code.outputs.next_version_code }}
+
+      - name: 'Verify 16 KB page alignment'
+        # Android 15+ devices can run with a 16 KB memory page size and Google Play refuses
+        # uploads whose native libraries are not 16 KB aligned (from 1 Feb 2027). The check
+        # parses ELF program headers, because app bundles keep .so entries DEFLATE-compressed
+        # - a zip-offset-only check would silently inspect nothing. Cross-validated against
+        # `zipalign -c -P 16` from build-tools 37.
+        run: python3 scripts/check_16kb_alignment.py build/app/outputs/bundle/release/app-release.aab
 
       - name: 'Upload to Play Store'
         env:
@@ -1043,7 +1066,7 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 'Install Linux desktop dependencies'
         run: |
@@ -1060,7 +1083,7 @@ jobs:
       - name: 'Setup Flutter'
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.3'
+          flutter-version: '3.50.1'
           cache: true
 
       - name: 'Setup Rust toolchain'
@@ -1126,7 +1149,7 @@ jobs:
           mv Substitution-*.AppImage substitution-linux-x86_64.AppImage
 
       - name: 'Upload Linux release artifact'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-release-appimage
           path: substitution-linux-x86_64.AppImage
@@ -1143,12 +1166,12 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 'Setup Flutter'
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.3'
+          flutter-version: '3.50.1'
           cache: true
 
       - name: 'Setup Rust toolchain'
@@ -1170,7 +1193,7 @@ jobs:
         shell: pwsh
 
       - name: 'Upload Windows release artifact'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-release-zip
           path: substitution-windows-x64.zip
@@ -1188,18 +1211,18 @@ jobs:
       contents: write
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: 'Download Linux artifact'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: linux-release-appimage
           path: release-assets/
 
       - name: 'Download Windows artifact'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: windows-release-zip
           path: release-assets/
@@ -1253,12 +1276,12 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 'Setup Flutter'
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.3'
+          flutter-version: '3.50.1'
           cache: true
 
       - name: 'Install dependencies'
@@ -1273,7 +1296,7 @@ jobs:
         run: cp web/404.html build/web/404.html
 
       - name: 'Upload web build artifact'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: build/web/
 
@@ -1295,4 +1318,4 @@ jobs:
     steps:
       - name: 'Deploy to GitHub Pages'
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

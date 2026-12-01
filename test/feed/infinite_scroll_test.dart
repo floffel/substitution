@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:mocktail/mocktail.dart';
@@ -53,6 +53,10 @@ void main() {
       // `Client.rooms` is non-nullable in the SDK; mocktail returns null for
       // unstubbed getters, which crashes under DDC (web) strict casts.
       when(() => mockClient.rooms).thenReturn(<Room>[]);
+      // A non-null prevBatch marks the client as already synced, so
+      // SubstitutionService skips waiting on `client.onSync` (an unstubbed
+      // getter would return null here and throw).
+      when(() => mockClient.prevBatch).thenReturn('s0_0_0_0');
     });
 
     Widget buildTestWidget() {

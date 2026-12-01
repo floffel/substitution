@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
@@ -102,6 +102,14 @@ class _SettingsTabState extends State<SettingsTab> {
                         isDark: themeService.isDark(context),
                       );
                     },
+                  ),
+                  _buildDivider(colorScheme),
+                  // Re-open the first-launch "how to use this app" tour, so the
+                  // explanation is not a one-shot experience.
+                  _buildSettingsTile(
+                    icon: Icons.school_outlined,
+                    label: 'settings.menu.show_tour_label'.tr(),
+                    onTap: () => context.push('/intro'),
                   ),
                 ],
               ),

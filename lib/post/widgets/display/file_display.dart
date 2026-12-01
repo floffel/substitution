@@ -2,7 +2,7 @@ import 'video_player_controls_overlay.dart';
 
 import '/shared/platform/platform.dart';
 import '/shared/utils/file_decryption_helper.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:video_player/video_player.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;

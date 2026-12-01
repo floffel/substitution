@@ -230,27 +230,55 @@ FROM ubuntu:24.04
 # Prevent interactive prompts during package installation
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Install system dependencies for Flutter and headless testing
+# Install system dependencies for Flutter and headless testing.
+# libgconf-2-4 no longer exists on Ubuntu 24.04 (and GTK no longer needs it), so it must
+# not be listed - apt fails the whole layer otherwise. The -dev packages plus
+# clang/lld/cmake/ninja are what `flutter build linux` requires. Keep this list in sync
+# with the live container definition in run_linux_tests().
 RUN apt-get update && apt-get install -y \
     curl \
     git \
     unzip \
     wget \
-    openjdk-17-jdk \
+    xz-utils \
+    openjdk-21-jdk \
+    clang \
+    lld-18 \
+    cmake \
+    ninja-build \
+    pkg-config \
     x11vnc \
     xvfb \
-    libgtk-3-0 \
+    libgtk-3-dev \
+    liblzma-dev \
+    libstdc++-12-dev \
+    libsecret-1-dev \
+    libjsoncpp-dev \
+    libsqlite3-dev \
+    libgl1-mesa-dev \
+    libegl1-mesa-dev \
+    libgles2-mesa-dev \
+    libblkid-dev \
+    libdbus-1-dev \
+    libatk1.0-dev \
+    libcurl4-openssl-dev \
     libnss3 \
-    libgconf-2-4 \
     libx11-xcb1 \
     libxss1 \
     libxtst6 \
     xauth \
-    netcat \
+    netcat-openbsd \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Flutter (stable channel)
-RUN curl -fsSL https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.24.5-stable.tar.xz -o flutter.tar.xz \
+# flutter_vodozemac (Cargokit plugin) compiles a native Rust library at build time, so the
+# image needs a Rust toolchain even though the Flutter SDK itself does not.
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+        | sh -s -- -y --profile minimal --default-toolchain stable
+ENV PATH="/root/.cargo/bin:${PATH}"
+
+# Install Flutter - keep this in sync with the CI pin (the pubspec SDK floor makes older
+# Flutter versions fail `flutter pub get`).
+RUN curl -fsSL https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.1-stable.tar.xz -o flutter.tar.xz \
     && tar xf flutter.tar.xz \
     && rm flutter.tar.xz
 

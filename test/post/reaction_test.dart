@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:mocktail/mocktail.dart';
@@ -86,6 +86,11 @@ void main() {
 
       // Assert - reaction button remains present after tap
       expect(find.byIcon(Icons.favorite_border_rounded), findsWidgets);
+
+      // Close the picker and let its internal timers drain, otherwise the
+      // framework fails teardown with "A Timer is still pending".
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets('Reply button is present on post', (WidgetTester tester) async {

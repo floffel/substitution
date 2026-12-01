@@ -1,9 +1,8 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:patrol/patrol.dart';
 import 'package:matrix/matrix.dart';
-import 'package:introduction_screen/introduction_screen.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:substitution/main.dart' as app;
 import 'integration_test_helper.dart'
@@ -11,7 +10,7 @@ import 'integration_test_helper.dart'
 
 Future<void> navigateThroughOnboarding(PatrolIntegrationTester $) async {
   // Fast-Path: If we are already on the Host or Login page, don't try to navigate Intro
-  if (!$(IntroductionScreen).exists && !$(Key('ageGateConfirmButton')).exists) {
+  if (!$(Key('onboardingWizard')).exists && !$(Key('ageGateConfirmButton')).exists) {
     debugPrint('Patrol: Onboarding already bypassed, jumping to host/login');
     return;
   }
@@ -23,20 +22,27 @@ Future<void> navigateThroughOnboarding(PatrolIntegrationTester $) async {
     await fastWait(
       $.tester,
       () =>
-          $(IntroductionScreen).exists ||
+          $(Key('onboardingWizard')).exists ||
           $(Key('hostServerInput')).exists ||
           $(Key('loginUsernameInput')).exists,
     );
   }
 
   // 4. Handle Intro Screen (Smart Navigation)
-  if ($(IntroductionScreen).exists) {
+  if ($(Key('onboardingWizard')).exists) {
     debugPrint('Patrol: Navigating through onboarding...');
 
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 8; i++) {
       if ($(Key('hostServerInput')).exists ||
           $(Key('loginUsernameInput')).exists) {
         break;
+      }
+
+      final nextKey = $(Key('introNextButton'));
+      if (nextKey.exists) {
+        await nextKey.tap();
+        await $.tester.pump();
+        continue;
       }
 
       final nextButton = $(find.byIcon(Icons.arrow_forward));
@@ -89,7 +95,7 @@ Future<bool> loginUser(
     $.tester,
     () =>
         $(Key('ageGateConfirmButton')).exists ||
-        $(IntroductionScreen).exists ||
+        $(Key('onboardingWizard')).exists ||
         $(Key('loginUsernameInput')).exists ||
         $(Key('hostServerInput')).exists ||
         $(Scrollable).exists,

@@ -1,8 +1,10 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <application
         android:label="substitution"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:enableOnBackInvokedCallback="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -38,13 +40,70 @@
             android:value="2" />
     </application>
     <uses-permission android:name="android.permission.INTERNET" />
+    <!--
+      Android 17 (API 37) blocks local-area-network traffic for targeting apps unless this is
+      granted at runtime. Substitution connects to a homeserver the user picks, and self-hosted
+      servers on the LAN are a core use case, so the permission is requested from
+      lib/shared/services/local_network_permission.dart before contacting a private address.
+      It belongs to the NEARBY_DEVICES group, so Google Play Console asks for a justification.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!--
+      Google Play requires apps that target API 37 and only need precise location for one-time,
+      user-initiated actions to use the system location button instead of the plain permission
+      (effective 27 January 2027). The onlyForLocationButton flag makes that binding: precise
+      location is then reachable exclusively through the button, which is rendered by a trusted
+      system process from lib/shared/widgets/location_button_view.dart. Coarse location stays
+      available everywhere, and Android 16 and older keep the ordinary permission dialog.
+    -->
+    <uses-permission
+        android:name="android.permission.ACCESS_FINE_LOCATION"
+        android:usesPermissionFlags="onlyForLocationButton"
+        tools:replace="android:usesPermissionFlags" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Needed so the system renderer may draw the location button into our window. -->
+    <uses-permission android:name="android.permission.USE_LOCATION_BUTTON" />
     <!-- Push notifications (no Firebase required) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- WorkManager for background sync -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!--
+      Deliberately NOT declaring FOREGROUND_SERVICE_DATA_SYNC. Our only background work is a
+      15-minute periodic WorkManager task that never requests foreground execution, and the
+      workmanager plugin already declares SystemForegroundService with
+      android:foregroundServiceType="shortService" plus FOREGROUND_SERVICE_SHORT_SERVICE.
+      Declaring FOREGROUND_SERVICE_DATA_SYNC would make Google Play treat us as a "data sync"
+      foreground-service app (Play Console declaration plus a demonstration video) without the
+      permission doing anything: the matching "dataSync" service type only appears when the
+      plugin opt-in `workmanager.enableDataSyncForegroundService=true` is set in
+      android/gradle.properties. Revisit that flag if long-running sync workers are added.
+    -->
+
+    <!-- Android 11+ package visibility: without these, url_launcher / share_plus
+         cannot see browsers, mail clients or share targets. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="mailto" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
+    </queries>
 </manifest>

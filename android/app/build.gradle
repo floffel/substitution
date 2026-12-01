@@ -30,17 +30,23 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace "art.substitution.substitution"
-    compileSdkVersion 36
+    // AndroidX (androidx.core 1.19) requires compileSdk >= 37. Android 17 ships minor
+    // SDK releases, so the platform is "android-37.1" and AGP expresses that split as
+    // compileSdk + compileSdkMinor.
+    compileSdk 37
+    compileSdkMinor 1
     ndkVersion flutter.ndkVersion
 
     compileOptions {
         coreLibraryDesugaringEnabled true
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = '1.8'
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
     }
 
     sourceSets {
@@ -52,8 +58,19 @@ android {
         applicationId "art.substitution.substitution"
         // You can update the following values to match your application needs.
         // For more information, see: https://docs.flutter.dev/deployment/android#reviewing-the-gradle-build-configuration.
-        minSdkVersion flutter.minSdkVersion
-        targetSdkVersion 36
+        // Flutter 3.50 requires a minimum of API 24 (Android 7.0).
+        minSdk flutter.minSdkVersion
+        // Android 17 (API 37). Play requires 36 for new apps/updates since 31 Aug 2026 and
+        // 37 from 31 Aug 2027; we target 37 now that the Android 17 behavior changes that
+        // affect a federated client are handled:
+        // - LAN homeservers need the new ACCESS_LOCAL_NETWORK runtime permission, which is
+        //   declared in AndroidManifest.xml and requested from LocalNetworkPermission before
+        //   the first connection to a private address.
+        // - Still worth a pass on a real Android 17 device: ECH + Certificate Transparency are
+        //   default-on (self-hosted servers with private CAs), background audio is hardened
+        //   (voice messages), static final fields become unmodifiable, and native library
+        //   loading is stricter (vodozemac/sqlite FFI).
+        targetSdk 37
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
     }
@@ -68,7 +85,13 @@ android {
    }
    buildTypes {
        release {
-           signingConfig signingConfigs.release
+           // AGP 9 aborts a release build whose signing config has no storeFile, so the config
+           // is only wired when android/key.properties exists (CI generates it). Without it,
+           // local release builds produce an unsigned artifact instead of failing with
+           // "Keystore file not set for signing config release".
+           if (keystorePropertiesFile.exists()) {
+               signingConfig signingConfigs.release
+           }
        }
    }
 }
@@ -78,7 +101,5 @@ flutter {
 }
 
 dependencies {
-    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
-    def multidex_version = "2.0.1"
-    implementation "androidx.multidex:multidex:$multidex_version"
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 }

@@ -4,7 +4,7 @@ import '/write/widgets/send_progress_dialog.dart';
 
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:record/record.dart';
 import 'package:path_provider/path_provider.dart';
@@ -181,7 +181,7 @@ class VoiceMessageWriteState extends State<VoiceMessageWrite> {
           extraContent: {
             'org.matrix.msc1767.audio': {
               'duration': _duration.inMilliseconds,
-              if (waveform != null) 'waveform': waveform,
+              'waveform': ?waveform,
             },
             'org.matrix.msc3245.voice': {},
           },

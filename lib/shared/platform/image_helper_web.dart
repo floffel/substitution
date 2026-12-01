@@ -1,5 +1,5 @@
 // Image helper - web implementation
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Creates an Image widget from a file path. Web version uses Image.network.
 Widget imageFromPath(String path, {BoxFit? fit}) {

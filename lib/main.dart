@@ -41,7 +41,7 @@ import '/shared/services/notification_service.dart';
 import '/shared/services/background_sync_service.dart';
 import '/shared/widgets/startup_loading_screen.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:matrix/encryption.dart';
 import 'package:path_provider/path_provider.dart'; // init matrix
@@ -880,6 +880,9 @@ void main() async {
               ],
               path: 'assets/translations',
               fallbackLocale: const Locale('en', 'US'),
+              // Render English instead of a raw dot-path for keys that the
+              // 70+ community translations have not caught up with yet.
+              useFallbackTranslations: true,
               child: SubstitutionApp(client: client, router: router),
             ),
           ),

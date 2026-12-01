@@ -4,7 +4,82 @@
 
 Substitution is a decentralized social network built with **Flutter/Dart** on the **Matrix protocol**. It supports all six Flutter platforms (Android, iOS, Web, Linux, macOS, Windows). Key dependencies: `matrix` SDK, `go_router`, `provider`, `easy_localization`, `flutter_quill`, `sqflite`, `flutter_vodozemac`.
 
-**Dart SDK**: `>=3.7.0 <4.0.0`
+**Dart SDK**: `>=3.14.0 <4.0.0`
+
+### Toolchain & platform targets
+
+| Element | Version |
+|---|---|
+| Flutter (CI pin) | `3.50.1` (Dart 3.14) |
+| Android Gradle Plugin | `9.3.1` |
+| Gradle wrapper | `9.5.0` |
+| Kotlin | `2.4.20` |
+| JDK | 17 minimum, CI builds on 21 |
+| Android `compileSdk` | `37` + `compileSdkMinor 1` — `androidx.core` 1.19 refuses to compile below 37, and Android 17 ships minor SDKs, so the platform package is `android-37.1` |
+| Android `targetSdk` | 37 (Android 17) — Play only requires 36 until 31 Aug 2027, but the Android 17 behavior changes that matter here are handled (see below) |
+| Android `minSdk` | 24 (`flutter.minSdkVersion`) |
+| Android SDK packages | `platform-tools`, `platforms;android-37.1`, `build-tools;37.0.0`, `ndk;27.3.13750724` |
+| Rust | stable toolchain + the four Android targets, plus `cargo-ndk` (needed by `flutter_vodozemac`'s Cargokit hook) |
+| iOS deployment target | 15.0 (Flutter 3.50 drops iOS 14 and earlier) |
+| macOS deployment target | 12.0 (Flutter 3.50 drops macOS 11 and earlier) |
+
+Android builds need JDK 17+ (CI uses 21) and Gradle 9.
+
+### 16 KB page alignment (Play requirement)
+
+Google Play rejects artifacts whose native libraries are not aligned for 16 KB memory pages.
+`flutter_vodozemac`'s Cargokit hook only passes `-Wl,-z,max-page-size=16384` for `arm64-v8a` and
+`x86_64`, so the `armeabi-v7a` build of `libvodozemac_bindings_dart.so` links at 4 KB unless the
+flag is injected for every ABI. Cargokit reads `CARGO_ENCODED_RUSTFLAGS` and appends its own
+flags to it, so that variable is the hook (`\x1f` is cargo's argument separator; plain
+`RUSTFLAGS` is ignored):
+
+```bash
+export CARGO_ENCODED_RUSTFLAGS=$'-C\x1flink-arg=-Wl,-z,max-page-size=16384'
+flutter build appbundle --release
+python3 scripts/check_16kb_alignment.py build/app/outputs/bundle/release/app-release.aab
+```
+
+The CI Play job exports the variable and gates the upload on
+`scripts/check_16kb_alignment.py`, which parses ELF `PT_LOAD` alignments (app bundles keep `.so`
+entries DEFLATE-compressed, so a zip-offset-only check would inspect nothing).
+
+### Android 17 (targetSdk 37) notes
+
+- **Local network access.** Android 17 blocks LAN traffic unless `ACCESS_LOCAL_NETWORK`
+  (NEARBY_DEVICES group) is granted at runtime. Homeservers on the LAN are a normal setup, so
+  the permission is declared in `android/app/src/main/AndroidManifest.xml` and requested by
+  `LocalNetworkPermission` (`lib/shared/services/local_network_permission.dart`) through the
+  `art.substitution/local_network` channel in `MainActivity` — only when the chosen homeserver
+  is a private address. Google Play Console asks for a justification for NEARBY_DEVICES
+  permissions; the honest one is "connect to a self-hosted homeserver on the local network".
+- **One-time location sharing goes through the system location button.** Play requires apps that
+  target API 37 and only need precise location for a one-time, user-initiated action to use the
+  Android location button instead of the plain permission (effective 27 Jan 2027), so
+  `ACCESS_FINE_LOCATION` is declared with `android:usesPermissionFlags="onlyForLocationButton"`
+  plus `USE_LOCATION_BUTTON`. The button is drawn by a trusted system process and embedded
+  through the `art.substitution/location_button` view type
+  (`android/app/src/main/kotlin/art/substitution/substitution/LocationButtonPlatformView.kt`,
+  surfaced by `lib/shared/widgets/location_button_view.dart` with
+  `initSurfaceAndroidView`, because a `SurfaceView` needs hybrid composition).
+  `LocationButton.isSupported()` (`lib/shared/services/location_button.dart`) gates it; Android
+  16 and older keep the `geolocator` permission dialog. Because of the flag, precise location is
+  *not* reachable through the ordinary dialog on 17+ — do not simplify this back to
+  `Geolocator.requestPermission()`.
+  Reusing a live session checks `ACCESS_FINE_LOCATION` directly through `isPreciseGranted`,
+  because `Geolocator.checkPermission()` reports a coarse-only grant as "while in use" and would
+  silently downgrade the shared pin to city level.
+- **Still worth a device pass:** ECH + Certificate Transparency default-on (self-hosted servers
+  with private CAs), hardened background audio (voice messages), unmodifiable `static final`
+  fields, stricter native library loading (vodozemac/sqlite FFI).
+- **Local release builds** are unsigned unless `android/key.properties` exists (gitignored);
+  AGP 9 aborts with "Keystore file not set" if the file exists but points at a missing keystore.
+  CI creates `key.properties` from secrets, so Play always gets a signed bundle.
+
+**UI library**: this app imports `package:material_ui/material_ui.dart` (and
+`package:cupertino_ui/cupertino_ui.dart`), the upstream replacement for
+`package:flutter/material.dart`, which Flutter 3.50 marks deprecated. New files must follow the
+same convention — importing the old library makes `flutter analyze` fail.
 
 ## Build & Run Commands
 
@@ -80,6 +155,10 @@ Feature-based directory structure under `lib/`:
 lib/
   main.dart                  # Entry point, GoRouter config, Matrix client init
   auth/                      # Authentication (login, host selection, SSO)
+  #   pages/introduction_page.dart — first-launch wizard: welcome, how-to tour,
+  #   homeserver, login. Keys: onboardingWizard, introNextButton, introBackButton,
+  #   introSkipButton, introGoButton. The tour can be replayed from
+  #   Settings → Preferences → "Show how-to tour" (pushes /intro).
   chat/                      # Chat/DM functionality
   faq/                       # FAQ/help pages
   feed/                      # Main feed display
@@ -107,6 +186,9 @@ Each feature may have subdirectories: `pages/`, `widgets/`, `services/`, `mixins
 ### Formatting & Linting
 
 - **Formatter**: `dart format .` (standard Dart formatter, default settings)
+  - **Heads up**: the checked-in sources predate the current formatter style, so a full
+    `dart format .` rewrites ~160 files. Format only the files you touched; otherwise match
+    the surrounding style. `flutter analyze` (what CI enforces) does not check formatting.
 - **Linter**: `flutter_lints` (standard Flutter lint rules, no custom overrides)
 - **Analysis**: Run `flutter analyze` before committing
 
@@ -167,12 +249,18 @@ import 'dart:async';
 
 ### Localization
 
-77+ languages supported. Translation files in `assets/translations/`. Add new keys to the relevant JSON files and use `'key.path'.tr()` in code.
+77+ languages supported. Translation files in `assets/translations/` (4-space indented JSON;
+`en-US.json` is the source of truth and `de-DE.json` is maintained alongside it). Add new keys there
+and use `'key.path'.tr()` in code. `useFallbackTranslations` is enabled, so a key missing from a
+locale renders the English text instead of the raw key. `easy_localization` cannot translate arrays
+— use separate keys (see `intro.tour.*.tip1..tip3`).
 
 ## CI/CD
 
 GitHub Actions workflow at `.github/workflows/integration-tests.yml`:
 - Runs `flutter analyze` on every push/PR
+- Pins Flutter `3.50.1`, JDK 21, and an API `37.0` emulator image (matching `targetSdk`) for the
+  Android job — Android 17 uses minor SDK packages, so there is no plain `android-37`
 - Unit + widget tests (no Docker)
 - Multi-platform integration tests: Web (Chrome), Linux, iOS, Android — all sharded
 - Automatic retries on flaky platforms (iOS: up to 2 retries)

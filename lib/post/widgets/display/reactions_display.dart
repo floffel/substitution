@@ -1,6 +1,6 @@
 import '/shared/constants.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -111,7 +111,7 @@ class ReactionsDisplayState extends State<ReactionsDisplay> {
           spacing: 1.0,
           runSpacing: 4.0,
           children: [
-            ...snapshot.data?.entries.map((var e) {
+            ...snapshot.data?.entries.map((e) {
                   return Tooltip(
                     message: "post.widgets.reaction.sent_by".tr(
                       args: [e.value.userNames.join(', ')],

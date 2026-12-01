@@ -3,7 +3,7 @@ import '/shared/extensions/client_extensions.dart';
 import '/shared/mixins/matrix_essentials.dart';
 import '/shared/models/substitution_room.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';

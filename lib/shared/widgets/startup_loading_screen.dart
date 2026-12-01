@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Branded animated loading screen shown immediately on startup while heavy
 /// async initialization (database, Matrix client, localization) completes.

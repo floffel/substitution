@@ -1,5 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Red-tinted "danger zone" card shown only in edit mode, housing the
 /// destructive "delete room" action.

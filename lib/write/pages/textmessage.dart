@@ -3,7 +3,7 @@ import '/write/widgets/room_header.dart';
 import '/write/widgets/reply_preview.dart';
 import '/shared/mixins/matrix_essentials.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:flutter_quill/flutter_quill.dart' as quill;
 import 'package:vsc_quill_delta_to_html/vsc_quill_delta_to_html.dart';

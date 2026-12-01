@@ -5,7 +5,7 @@ import 'file_display.dart';
 import '/shared/platform/platform.dart';
 import '/shared/utils/file_decryption_helper.dart';
 import '/shared/utils/share_helper.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:video_player/video_player.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -401,7 +401,7 @@ class _FullscreenImageViewerState extends State<_FullscreenImageViewer> {
                 ? DismissiblePageDismissDirection.none
                 : DismissiblePageDismissDirection.vertical,
         isFullScreen: true,
-        backgroundColor: Colors.transparent,
+        background: const DismissiblePageBackground.none(),
         child: GestureDetector(
           onTap: _toggleControls,
           behavior: HitTestBehavior.opaque,

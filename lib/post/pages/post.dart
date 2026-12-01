@@ -3,7 +3,7 @@ import '/post/widgets/post.dart';
 import '/post/widgets/comment.dart';
 import '/shared/services/loading_service.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';

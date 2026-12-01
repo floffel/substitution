@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart' as matrix;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:go_router/go_router.dart';
@@ -41,13 +41,10 @@ class DialogCreateRoomState extends State<DialogCreateRoom>
   /// reject on `M_ROOM_IN_USE` if the alias really is taken.
   Future<String?> _validateAliasAvailable(String alias) async {
     try {
-      // The matrix SDK throws M_NOT_FOUND when the alias is free and
-      // returns a non-null String when it is taken. The null check is
-      // kept defensively in case future SDK versions change the contract.
-      // ignore: unnecessary_null_comparison
       final existing = await client.getRoomIdByAlias(alias);
-      // ignore: unnecessary_null_comparison
-      if (existing != null) {
+      // The matrix SDK throws M_NOT_FOUND when the alias is free; when the alias
+      // resolves, the response carries the room id it currently points at.
+      if (existing.roomId != null) {
         return 'settings.dialog.create.error_alias_taken'.tr();
       }
       return null;

@@ -1,11 +1,10 @@
 import "package:integration_test/integration_test.dart";
 import 'dart:io' as dart_io;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:substitution/main.dart' as app;
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/foundation.dart';
-import 'package:introduction_screen/introduction_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:substitution/shared/pages/age_gate.dart';
 import 'helpers/integration_test_helper.dart' show skipIfNoMatrix;
@@ -80,10 +79,10 @@ void main() {
         final confirmButton = $(find.text('Logout'));
         if (confirmButton.exists) {
           await confirmButton.tap();
-          await $(IntroductionScreen).waitUntilVisible();
+          await $(Key('onboardingWizard')).waitUntilVisible();
         }
 
-        expect($(IntroductionScreen).exists, true);
+        expect($(Key('onboardingWizard')).exists, true);
         debugPrint('Consolidated Logout test passed successfully');
       },
       timeout: const Timeout(Duration(minutes: 15)),

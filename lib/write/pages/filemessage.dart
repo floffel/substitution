@@ -6,7 +6,7 @@ import '/shared/mixins/matrix_essentials.dart';
 
 import '/shared/platform/image_helper.dart' show imageFromPath;
 import 'package:go_router/go_router.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:easy_localization/easy_localization.dart';

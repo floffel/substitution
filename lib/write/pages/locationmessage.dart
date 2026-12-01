@@ -1,10 +1,12 @@
+import '/shared/services/location_button.dart';
+import '/shared/widgets/location_button_view.dart';
 import '/write/widgets/room_header.dart';
 import '/write/widgets/reply_preview.dart';
 import '/write/widgets/send_progress_dialog.dart';
 
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -46,6 +48,9 @@ class LocationMessageWriteState extends State<LocationMessageWrite> {
   // Default to a central location; updated when the user moves the pin or uses GPS
   LatLng _pinLocation = const LatLng(51.5, -0.09);
   bool _locationLoading = false;
+  // Null until the platform has answered; the system location button only exists on 17+.
+  bool? _systemButtonSupported;
+  bool _showSystemButton = false;
 
   @override
   void dispose() {
@@ -70,6 +75,29 @@ class LocationMessageWriteState extends State<LocationMessageWrite> {
       return;
     }
 
+    final buttonSupported =
+        _systemButtonSupported ??= await LocationButton.isSupported();
+    if (buttonSupported) {
+      // Android 17 only hands out precise location through the system button, so a permission
+      // prompt could never succeed here. Reuse the session if the button already granted it,
+      // otherwise show the button and read the position once the user has answered it.
+      if (await LocationButton.isPreciseGranted()) {
+        await _readCurrentLocation();
+        return;
+      }
+      setState(() {
+        _locationLoading = false;
+        _showSystemButton = true;
+      });
+      return;
+    }
+
+    if (!await _requestPermission()) return;
+    await _readCurrentLocation();
+  }
+
+  /// The ordinary permission dialog, used on web, iOS, desktop and Android 16 and older.
+  Future<bool> _requestPermission() async {
     LocationPermission permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
@@ -82,7 +110,7 @@ class LocationMessageWriteState extends State<LocationMessageWrite> {
           );
         }
         setState(() => _locationLoading = false);
-        return;
+        return false;
       }
     }
 
@@ -97,9 +125,13 @@ class LocationMessageWriteState extends State<LocationMessageWrite> {
         );
       }
       setState(() => _locationLoading = false);
-      return;
+      return false;
     }
 
+    return true;
+  }
+
+  Future<void> _readCurrentLocation() async {
     try {
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
@@ -120,6 +152,40 @@ class LocationMessageWriteState extends State<LocationMessageWrite> {
         );
       }
       setState(() => _locationLoading = false);
+    }
+  }
+
+  void _handleSystemButtonResult(bool granted) {
+    setState(() => _showSystemButton = false);
+
+    if (!granted) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('write.locationmessage.permission_denied'.tr()),
+          ),
+        );
+      }
+      return;
+    }
+
+    _readCurrentLocation();
+  }
+
+  void _handleSystemButtonError(String code, String message) {
+    debugPrint("Location button failed: $code ($message)");
+    // The system renderer refused to draw the button (missing component, vendor build without
+    // it). From now on this screen uses the regular permission dialog again.
+    setState(() {
+      _showSystemButton = false;
+      _systemButtonSupported = false;
+    });
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('write.locationmessage.system_button_unavailable'.tr()),
+        ),
+      );
     }
   }
 
@@ -277,6 +343,48 @@ class LocationMessageWriteState extends State<LocationMessageWrite> {
                             : const Icon(Icons.my_location_rounded),
                   ),
                 ),
+
+                // Android 17+ asks for one-time precise location through the system button.
+                if (_showSystemButton)
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    right: 8,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'write.locationmessage.system_button_hint'.tr(),
+                                  style: theme.textTheme.labelMedium,
+                                ),
+                                const SizedBox(height: 8),
+                                LocationButtonView(
+                                  onPermissionResult: _handleSystemButtonResult,
+                                  onError: _handleSystemButtonError,
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            onPressed:
+                                () => setState(() => _showSystemButton = false),
+                            icon: const Icon(Icons.close_rounded),
+                            tooltip: 'cancel'.tr(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

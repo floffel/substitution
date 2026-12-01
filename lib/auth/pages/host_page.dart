@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:matrix/matrix.dart';
 
@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:easy_localization/easy_localization.dart';
 
 import '/auth/auth_state.dart';
+import '/shared/services/local_network_permission.dart';
 
 // Define a custom Form widget.
 class HostPage extends StatefulWidget {
@@ -63,6 +64,9 @@ class _HostPageState extends State<HostPage> {
           input.startsWith('http://') || input.startsWith('https://')
               ? Uri.parse(input)
               : Uri.https(input, '');
+      // Android 17 blocks LAN traffic without ACCESS_LOCAL_NETWORK, so ask before the first
+      // request to a homeserver that lives on the user's own network.
+      await LocalNetworkPermission.requestIfNeeded(uri);
       final (_, _, loginFlows, _) = await client.checkHomeserver(uri);
       if (!mounted) return false;
       context.read<AuthState>().setLoginFlows(loginFlows);

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reusable card-with-section-title used throughout the room form to
 /// group related fields (basic info, settings, members, …).

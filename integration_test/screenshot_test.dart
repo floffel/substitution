@@ -23,11 +23,10 @@ import 'dart:io' as dart_io;
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:introduction_screen/introduction_screen.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:substitution/main.dart' as app;
@@ -203,11 +202,11 @@ void main() {
       await waitForMatrixClient($.tester);
 
       // Wait for intro screen to appear
-      debugPrint('SCREENSHOT: Waiting for IntroductionScreen...');
+      debugPrint('SCREENSHOT: Waiting for the onboarding wizard...');
       await fastWait(
         $.tester,
         () =>
-            $(IntroductionScreen).exists ||
+            $(Key('onboardingWizard')).exists ||
             $(Key('hostServerInput')).exists ||
             $(Key('ageGateConfirmButton')).exists,
         timeout: const Duration(seconds: 30),
@@ -218,19 +217,19 @@ void main() {
         await $(Key('ageGateConfirmButton')).tap();
         await fastWait(
           $.tester,
-          () => $(IntroductionScreen).exists,
+          () => $(Key('onboardingWizard')).exists,
           timeout: const Duration(seconds: 15),
         );
       }
 
-      // We should now be on the IntroductionScreen (first page = Welcome)
-      if ($(IntroductionScreen).exists) {
+      // We should now be on the onboarding wizard (first page = Welcome)
+      if ($(Key('onboardingWizard')).exists) {
         await settle($.tester, count: 3);
         await takeNamedScreenshot(binding, tester, '01_onboarding');
         debugPrint('SCREENSHOT: 01_onboarding captured');
       } else {
         debugPrint(
-          'SCREENSHOT: WARNING — IntroductionScreen not found, skipping',
+          'SCREENSHOT: WARNING — onboarding wizard not found, skipping',
         );
       }
     }, timeout: const Timeout(Duration(minutes: 5)));

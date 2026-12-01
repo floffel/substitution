@@ -39,30 +39,61 @@ FROM ubuntu:24.04
 # Prevent interactive prompts during package installation
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Install system dependencies for Flutter and Android SDK
+# Install system dependencies for Flutter and Android SDK.
+# libgconf-2-4 no longer exists on Ubuntu 24.04 (and GTK no longer needs it), so it must
+# not be listed - apt fails the whole layer otherwise. The -dev packages plus
+# clang/lld/cmake/ninja are what `flutter build linux` requires.
 RUN apt-get update && apt-get install -y \
     curl \
     git \
     unzip \
     wget \
-    openjdk-17-jdk \
+    xz-utils \
+    openjdk-21-jdk \
+    clang \
+    lld-18 \
+    cmake \
+    ninja-build \
+    pkg-config \
     x11vnc \
     xvfb \
-    libgtk-3-0 \
+    libgtk-3-dev \
+    liblzma-dev \
+    libstdc++-12-dev \
+    libsecret-1-dev \
+    libjsoncpp-dev \
+    libsqlite3-dev \
+    libgl1-mesa-dev \
+    libegl1-mesa-dev \
+    libgles2-mesa-dev \
+    libblkid-dev \
+    libdbus-1-dev \
+    libatk1.0-dev \
+    libcurl4-openssl-dev \
     libnss3 \
-    libgconf-2-4 \
     libx11-xcb1 \
     libxss1 \
     libxtst6 \
     xauth \
-    netcat \
+    netcat-openbsd \
     && rm -rf /var/lib/apt/lists/*
 
 # Set up xvfb for headless testing
 RUN mkdir -p /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix
 
-# Install Flutter (stable channel)
-RUN curl -fsSL https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.24.5-stable.tar.xz -o flutter.tar.xz \
+# flutter_vodozemac (Cargokit plugin) compiles a native Rust library at build time, so the
+# image needs a Rust toolchain even though the Flutter SDK itself does not.
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+        | sh -s -- -y --profile minimal --default-toolchain stable
+ENV PATH="/root/.cargo/bin:${PATH}"
+
+# flutter_vodozemac builds a Rust library per Android ABI, so the cross targets are needed.
+RUN /root/.cargo/bin/rustup target add \
+        aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
+
+# Install Flutter - keep this in sync with the CI pin (the pubspec SDK floor makes older
+# Flutter versions fail `flutter pub get`).
+RUN curl -fsSL https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.1-stable.tar.xz -o flutter.tar.xz \
     && tar xf flutter.tar.xz \
     && rm flutter.tar.xz
 
@@ -78,23 +109,27 @@ ENV ANDROID_HOME="/opt/android-sdk"
 # Install Android SDK command-line tools
 RUN mkdir -p /opt/android-sdk/cmdline-tools \
     && cd /opt/android-sdk/cmdline-tools \
-    && wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
-    && unzip -q commandlinetools-linux-11076708_latest.zip \
-    && rm commandlinetools-linux-11076708_latest.zip \
+    && wget -q https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip \
+    && unzip -q commandlinetools-linux-13114758_latest.zip \
+    && rm commandlinetools-linux-13114758_latest.zip \
     && mkdir latest \
     && mv cmdline-tools/* latest/ 2>/dev/null || true \
     && rm -rf cmdline-tools
 
 ENV PATH="${PATH}:/opt/android-sdk/platform-tools:/opt/android-sdk/cmdline-tools/latest/bin"
 
-# Install Android SDK platforms and build tools
+# Install the Android SDK packages the app builds against. compileSdk is 37 and Android 17
+# ships minor SDKs, so the platform is `android-37.0`; anything below 37 fails with
+# "androidx.core requires ... compile against version 37 or later". The NDK is left out -
+# Flutter downloads its pinned version on demand (licenses are accepted above).
 RUN yes | sdkmanager --licenses || true
 RUN sdkmanager "platform-tools" \
-    "build-tools;36.0.0" \
-    "platforms;android-36"
+    "build-tools;37.0.0" \
+    "platforms;android-37.0"
 
 # Install Docker CLI and docker-compose
-RUN curl -fsSL https://get.docker.com/builds/Linux/x86_64/docker-27.3.1.tgz -o docker.tgz \
+# get.docker.com/builds/... is gone (403); the static CLI bundles live under download.docker.com.
+RUN curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-27.3.1.tgz -o docker.tgz \
     && tar xzf docker.tgz \
     && mv docker/* /usr/local/bin/ \
     && rm docker.tgz

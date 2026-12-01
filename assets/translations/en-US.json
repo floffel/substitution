@@ -163,7 +163,8 @@
             "about_label": "About",
             "ownfeeds_label": "Own Feeds",
             "profile_label": "Edit Profile",
-            "security_label": "Security"
+            "security_label": "Security",
+            "show_tour_label": "Show how-to tour"
         },
         "security": {
             "title": "Device Security",
@@ -403,11 +404,46 @@
         "isNotLoggedIn": "Please login first",
         "buttons": {
             "next": "Next",
-            "back": "Back"
+            "back": "Back",
+            "skip": "Skip the tour"
         },
         "welcome": {
             "title": "Welcome to substitution",
             "desc": "... the new social network on top of the matrix protocol"
+        },
+        "tour": {
+            "hint": {
+                "host_first": "Pick your homeserver before you continue.",
+                "login_first": "Log in to continue."
+            },
+            "feed": {
+                "title": "Browse the feed",
+                "desc": "Your home feed shows posts from every room you follow, newest first.",
+                "tip1": "Pull down to check for new posts, keep scrolling to load older ones.",
+                "tip2": "Tap a post to open it full size, then react, reply or share it.",
+                "tip3": "Tap the search icon to find posts across every room you follow."
+            },
+            "create": {
+                "title": "Share your art",
+                "desc": "The write button publishes to a room you pick. No algorithm deciding who sees your work.",
+                "tip1": "Attach images, video, files, stickers, voice messages or your location.",
+                "tip2": "Format captions with headings, quotes and links in the editor.",
+                "tip3": "Replies and reactions stay attached to the artwork, so feedback never gets lost."
+            },
+            "rooms": {
+                "title": "Feeds are rooms",
+                "desc": "Every feed is a Matrix room. Follow the ones you like, or run a gallery of your own.",
+                "tip1": "Use the Discover tab to find rooms and follow or unfollow them.",
+                "tip2": "Create your own feed under Settings > Feeds, for a gallery or a private circle.",
+                "tip3": "Room permissions decide who may post, invite or moderate."
+            },
+            "privacy": {
+                "title": "You own your data",
+                "desc": "Substitution runs on the Matrix network: your account lives on a homeserver you choose, and encrypted rooms stay end-to-end encrypted.",
+                "tip1": "Verify devices and back up your keys under Settings > Security.",
+                "tip2": "Delete your account under Settings > Profile to have your posts removed.",
+                "tip3": "No ads, no tracking, no central authority deciding what you can post."
+            }
         },
         "account": {
             "title": "Matrix Accounts",
@@ -509,6 +545,8 @@
             "send_complete": "Location shared!",
             "send_button": "Share Location",
             "use_current_location": "Use my current location",
+            "system_button_hint": "Tap the button below to share your exact location once.",
+            "system_button_unavailable": "The system location button is not available here. The standard permission request is used instead.",
             "description_label": "Description (optional)",
             "description_hint": "e.g. My favorite coffee shop",
             "default_body": "Location",

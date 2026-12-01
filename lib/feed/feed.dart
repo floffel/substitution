@@ -5,7 +5,7 @@ import '/shared/widgets/top_loading_bar.dart';
 import '/chat/pages/chat_list_page.dart';
 import '/chat/widgets/new_chat_sheet.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';

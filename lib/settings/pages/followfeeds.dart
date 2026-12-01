@@ -11,7 +11,7 @@ import '/shared/utils/servers.dart';
 
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:go_router/go_router.dart';
@@ -236,10 +236,10 @@ class FollowFeedSettingsState extends State<FollowFeedSettings>
 
     _pagingController = PagingController<FollowFeedPageKey?, SubstitutionRoom>(
       getNextPageKey: (state) {
-        if (state.keys == null || state.keys!.isEmpty) {
+        if (state.keys.isEmpty) {
           return FollowFeedPageKey();
         }
-        final lastKey = state.keys!.last;
+        final lastKey = state.keys.last;
         if (lastKey?.isLastPage == true) {
           return null;
         }
@@ -424,7 +424,7 @@ class FollowFeedSettingsState extends State<FollowFeedSettings>
                           ),
                         ),
                     firstPageErrorIndicatorBuilder:
-                        (context) => Center(
+                        (context, error) => Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [

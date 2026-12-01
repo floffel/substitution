@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:introduction_screen/introduction_screen.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:substitution/main.dart' as app;
 import 'integration_test_helper.dart'
@@ -16,8 +15,8 @@ import 'integration_test_helper.dart'
 ///
 /// Handles, in order:
 ///   1. Age Gate  — taps [ageGateConfirmButton] if visible
-///   2. Onboarding swipe — swipes through IntroductionScreen pages 0→2
-///                         only if IntroductionScreen is actually rendered
+///   2. Onboarding tour — taps Next through the onboarding wizard
+///                         only if the wizard is actually rendered
 ///   3. Host page  — fills [hostServerInput] and taps [hostSubmitButton]
 ///                   only if that input is visible
 ///   4. Login page — fills [loginUsernameInput] / [loginPasswordInput]
@@ -73,7 +72,7 @@ Future<void> loginUser(
       find.byWidgetPredicate(
         (w) =>
             w.key == const Key('ageGateConfirmButton') ||
-            w is IntroductionScreen ||
+            w.key == const Key('onboardingWizard') ||
             w.key == const Key('loginUsernameInput') ||
             w.key == const Key('hostServerInput'),
       ),
@@ -103,7 +102,7 @@ Future<void> loginUser(
         tester,
         find.byWidgetPredicate(
           (w) =>
-              w is IntroductionScreen ||
+              w.key == const Key('onboardingWizard') ||
               w.key == const Key('loginUsernameInput') ||
               w.key == const Key('hostServerInput'),
         ),
@@ -113,11 +112,11 @@ Future<void> loginUser(
   }
 
   // ── Step 2: Onboarding Next-button taps ───────────────────────────────
-  if (find.byType(IntroductionScreen).evaluate().isNotEmpty) {
+  if (find.byKey(const Key('onboardingWizard')).evaluate().isNotEmpty) {
     debugPrint('Step 2: Navigating through onboarding...');
     await settle(tester, count: 2);
 
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 8; i++) {
       final hasHost =
           find.byKey(const Key('hostServerInput')).evaluate().isNotEmpty;
       final hasUsername =
@@ -132,7 +131,14 @@ Future<void> loginUser(
       // Tap the Next button by text — trying both literal and translated
       final nextLabels = ['Next', 'intro.buttons.next'.tr()];
       bool buttonFound = false;
+      final nextKey = find.byKey(const Key('introNextButton'));
+      if (nextKey.evaluate().isNotEmpty) {
+        debugPrint('Tapping Next button by key at step $i...');
+        await tester.tap(nextKey);
+        buttonFound = true;
+      }
       for (final label in nextLabels) {
+        if (buttonFound) break;
         final nextButtonFinder = find.text(label);
         if (nextButtonFinder.evaluate().isNotEmpty) {
           debugPrint('Tapping Next button with label "$label" at step $i...');

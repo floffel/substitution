@@ -2,7 +2,7 @@
 
 export 'dart:io' show File;
 import 'dart:io' show File, Platform;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Check if the current platform is Linux.
 bool get isLinuxPlatform => Platform.isLinux;

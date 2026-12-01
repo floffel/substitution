@@ -1,7 +1,7 @@
 import 'package:matrix/matrix.dart';
 import 'package:provider/provider.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Mixin that gives any [State] a typed `client` getter wired up to the
 /// [Provider] tree. Centralizes the boilerplate

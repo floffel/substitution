@@ -23,8 +23,7 @@ import '/shared/services/substitution_service.dart';
 /// Listens to the controller via `ListenableBuilder` / `provider`'s
 /// `ListenableProvider` and rebuilds when state changes.
 class RoomFormController extends ChangeNotifier {
-  RoomFormController({required Client client, required this.isCreateMode})
-    : _client = client {
+  RoomFormController({required this._client, required this.isCreateMode}) {
     // Seed default values for create mode.
     if (isCreateMode) {
       _isPublic = false; // private by default

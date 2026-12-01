@@ -11,7 +11,7 @@ import '/shared/services/connectivity_service.dart';
 
 import 'dart:async';
 import 'dart:convert'; // for json
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'package:matrix/matrix.dart';
 import 'package:provider/provider.dart';
@@ -251,8 +251,8 @@ class HomePageState extends State<HomePage> {
       ret.sort((a, b) => b.ts.compareTo(a.ts));
 
       // add ret to the top
-      final currentPages = _pagingController.value.pages ?? [];
-      final currentKeys = _pagingController.value.keys ?? [];
+      final currentPages = _pagingController.value.pages;
+      final currentKeys = _pagingController.value.keys;
 
       if (currentPages.isNotEmpty && currentKeys.isNotEmpty) {
         // Don't update the controller while a page fetch is already in progress.
@@ -583,7 +583,7 @@ class HomePageState extends State<HomePage> {
 
     _pagingController = PagingController<PageKey?, FeedCandidate>(
       getNextPageKey: (state) {
-        if (state.keys == null) {
+        if (state.keys.isEmpty) {
           return const <String, RoomPageState>{}; // Initial load key
         }
         // Explicitly terminate if _latestNextPageKey is null or empty.
@@ -702,7 +702,7 @@ class HomePageState extends State<HomePage> {
     // Only cache for the global feed (roomId == null), not per-room feeds.
     if (widget.roomId == null) {
       final pages = _pagingController.value.pages;
-      if (pages != null && pages.isNotEmpty) {
+      if (pages.isNotEmpty) {
         _feedStateCache.cachedItems = pages.expand((page) => page).toList();
       }
       _feedStateCache.scrollOffset =

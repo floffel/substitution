@@ -102,11 +102,23 @@ class NotificationService {
       description: _androidChannelDesc,
       importance: Importance.high,
     );
-    await _plugin
+    final androidImpl = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
-        >()
-        ?.createNotificationChannel(channel);
+        >();
+    await androidImpl?.createNotificationChannel(channel);
+
+    // Android 13 (API 33) and newer drop every notification until the
+    // POST_NOTIFICATIONS runtime permission is granted. The system only shows
+    // the dialog while the user has not decided yet, so calling this on each
+    // start is safe and turns the declared permission into a working feature.
+    final notificationsGranted = await androidImpl
+        ?.requestNotificationsPermission();
+    if (notificationsGranted == false) {
+      debugPrint(
+        'NotificationService: POST_NOTIFICATIONS not granted, notifications suppressed',
+      );
+    }
 
     // Request iOS permission.
     await _plugin

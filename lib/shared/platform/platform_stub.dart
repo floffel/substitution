@@ -1,7 +1,7 @@
 // Stub implementations for web platform where dart:io is not available.
 
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A stub File class for web. This should never actually be instantiated on web.
 class File {
