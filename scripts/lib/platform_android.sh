@@ -304,9 +304,21 @@ run_android_tests() {
     # fast incremental builds (seconds, not minutes).
     # -----------------------------------------------------------------
     log_info "Pre-building Android APK (warms Gradle/NDK/CMake caches)..."
-    run_with_timeout 1500 flutter build apk --debug --no-pub "${dart_defines[@]}" \
-            2>&1 | tee "${RESULTS_DIR}/android-prebuild.log"
-    local prebuild_exit=${PIPESTATUS[0]}
+    local prebuild_exit=1
+    local prebuild_attempt
+    # A transient plugin-portal hiccup ("Could not resolve org.jetbrains.kotlin:...")
+    # otherwise takes down the whole 90-minute shard, because the same resolution is
+    # retried from inside the test run with the emulator already burning its budget.
+    for prebuild_attempt in 1 2 3; do
+        run_with_timeout 1500 flutter build apk --debug --no-pub "${dart_defines[@]}" \
+                2>&1 | tee "${RESULTS_DIR}/android-prebuild.log"
+        prebuild_exit=${PIPESTATUS[0]}
+        if [[ $prebuild_exit -eq 0 ]]; then
+            break
+        fi
+        log_warn "Pre-build attempt ${prebuild_attempt} failed (exit ${prebuild_exit}) - retrying..."
+        sleep 20
+    done
     if [[ $prebuild_exit -ne 0 ]]; then
         log_warn "Pre-build failed or timed out (exit $prebuild_exit) — tests will likely fail due to build errors"
     else
