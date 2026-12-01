@@ -14,6 +14,13 @@ bool get isWindowsPlatform => Platform.isWindows;
 bool get isMacOSPlatform => Platform.isMacOS;
 
 /// Create an Image widget from a File. Native version uses Image.file.
+///
+/// Bytes served by a homeserver are not trustworthy: an undecodable file renders
+/// nothing here rather than throwing out of the image resource service.
 Widget imageFromFile(File file, {BoxFit? fit}) {
-  return Image.file(file, fit: fit);
+  return Image.file(
+    file,
+    fit: fit,
+    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+  );
 }

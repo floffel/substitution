@@ -669,6 +669,22 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: 'Enable KVM for the emulator'
+        # GitHub's Linux runners do expose /dev/kvm, but it is root:kvm 0660 and the
+        # `runner` user is not in the `kvm` group. The emulator action detects that as
+        # "no hardware acceleration" and launches with `-accel off`, which emulator
+        # 37.3.x refuses outright ("Software CPU emulation (-accel off) is not
+        # supported"), so the process dies instantly and every shard times out waiting
+        # for a device that never appears. Opening the device gives an accelerated boot
+        # in ~75s; the udev rule keeps it open for any later step in the job.
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm || true
+          sudo chmod 666 /dev/kvm
+          ls -l /dev/kvm
+          "${ANDROID_HOME:-/usr/local/lib/android/sdk}/emulator/emulator" -accel-check || true
+
       - name: 'Setup Java'
         uses: actions/setup-java@v6
         with:
@@ -730,6 +746,10 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           emulator-boot-timeout: 900
           disable-animations: true
+          # KVM is opened by the "Enable KVM for the emulator" step, so insist on real
+          # acceleration: without it the emulator cannot start at all, and failing fast
+          # with a PANIC beats a silent 15-minute boot timeout.
+          disable-linux-hw-accel: false
           script: ./scripts/test.sh android --no-docker --shard ${{ matrix.shard }} --total-shards ${{ needs.plan-tests.outputs.shard_count }}
 
       - name: 'Retry Android integration tests on emulator failure'
@@ -761,6 +781,7 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           emulator-boot-timeout: 900
           disable-animations: true
+          disable-linux-hw-accel: false # keep in sync with the primary emulator step
           script: |
             echo "First attempt failed — retrying Android integration tests..."
             ./scripts/test.sh android --no-docker --shard ${{ matrix.shard }} --total-shards ${{ needs.plan-tests.outputs.shard_count }}

@@ -10,6 +10,8 @@ import sys
 import time
 import hmac
 import hashlib
+import struct
+import zlib
 from typing import Dict, Any, Optional
 
 # Configuration
@@ -432,6 +434,33 @@ def populate_room_with_messages(
     return posted_count
 
 
+def build_test_png(red: int = 255, green: int = 0, blue: int = 0) -> bytes:
+    """Build a valid 1x1 RGB PNG.
+
+    Seeded media has to be assembled rather than hardcoded: hand-written PNG bytes here
+    carried a broken IDAT chunk, so the app threw "Could not decompress image" while
+    rendering the feed and took an otherwise green integration test down with it.
+    """
+
+    def chunk(tag: bytes, payload: bytes) -> bytes:
+        return (
+            len(payload).to_bytes(4, "big")
+            + tag
+            + payload
+            + zlib.crc32(tag + payload).to_bytes(4, "big")
+        )
+
+    # 1x1, 8-bit truecolor, one scanline of filter type 0 followed by a single pixel.
+    header = struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)
+    scanline = b"\x00" + bytes((red, green, blue))
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(scanline, 9))
+        + chunk(b"IEND", b"")
+    )
+
+
 def upload_media(
     access_token: str, data: bytes, content_type: str, filename: str
 ) -> Optional[str]:
@@ -461,7 +490,11 @@ def upload_media(
 
 
 def post_image_message(
-    access_token: str, room_id: str, mxc_uri: str, filename: str = "test_image.png"
+    access_token: str,
+    room_id: str,
+    mxc_uri: str,
+    filename: str = "test_image.png",
+    size: int = 0,
 ) -> bool:
     """Post an m.image message to a room."""
     headers = {"Authorization": f"Bearer {access_token}"}
@@ -471,7 +504,7 @@ def post_image_message(
         "url": mxc_uri,
         "info": {
             "mimetype": "image/png",
-            "size": 68,
+            "size": size,
             "w": 1,
             "h": 1,
         },
@@ -549,15 +582,11 @@ def seed_media_messages(access_token: str, room_id: str) -> None:
     """Seed one image, one video, and one audio message into a room."""
     print(f"  Seeding media messages (image, video, audio)...")
 
-    # --- Image: minimal 1×1 PNG (68 bytes) ---
-    IMAGE_DATA = (
-        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02"
-        b"\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\xd7c\xf8\xff\xff?\x00\x05\xfe"
-        b"\x02\xfe\xdc\xccY\xe7\x00\x00\x00\x00IEND\xaeB`\x82"
-    )
-    image_mxc = upload_media(access_token, IMAGE_DATA, "image/png", "test_image.png")
+    # --- Image: minimal 1×1 PNG ---
+    image_data = build_test_png()
+    image_mxc = upload_media(access_token, image_data, "image/png", "test_image.png")
     if image_mxc:
-        post_image_message(access_token, room_id, image_mxc)
+        post_image_message(access_token, room_id, image_mxc, size=len(image_data))
 
     # --- Video: minimal ftyp-only MP4 (28 bytes) ---
     VIDEO_DATA = bytes(
@@ -675,13 +704,6 @@ def seed_media_messages(access_token: str, room_id: str) -> None:
 
 def upload_avatar(access_token: str) -> Optional[str]:
     """Upload a dummy avatar and return its MXC URI."""
-    # A small red dot (1x1 PNG)
-    IMAGE_DATA = (
-        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02"
-        b"\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\xda\x63\xf8\xff\xff\x3f\x00\x05"
-        b"\xfe\x02\xfe\xdc\x44\x74\x06\x00\x00\x00\x00IEND\xaeB`\x82"
-    )
-
     headers = {
         "Authorization": f"Bearer {access_token}",
         "Content-Type": "image/png",
@@ -689,7 +711,7 @@ def upload_avatar(access_token: str) -> Optional[str]:
 
     response = requests.post(
         f"{SYNAPSE_URL}/_matrix/media/v3/upload",
-        data=IMAGE_DATA,
+        data=build_test_png(),  # a small red dot
         headers=headers,
     )
 
