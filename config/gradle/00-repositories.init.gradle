@@ -1,0 +1,25 @@
+// Give every build in the composite a repository set that does not depend on one hop.
+//
+// Flutter includes packages/flutter_tools/gradle as a composite build, and that build
+// declares no pluginManagement repositories, so Gradle resolves its plugin classpath from
+// the Gradle Plugin Portal alone. For Kotlin artifacts the portal replies with a 303
+// redirect to Maven Central, and that redirect fails often enough on CI runners to take
+// whole Android shards down ("Could not resolve org.jetbrains.kotlin:kotlin-stdlib:2.3.20").
+// Maven Central serves those artifacts directly; the portal stays in the list because
+// org.gradle.kotlin:gradle-kotlin-dsl-plugins is only published there.
+//
+// Installed into $GRADLE_USER_HOME/init.d by the Android CI job.
+gradle.beforeSettings { settings ->
+    settings.pluginManagement { spec ->
+        def repos = spec.repositories
+        if (repos.findByName('Google') == null) {
+            repos.google()
+        }
+        if (repos.findByName('MavenRepo') == null) {
+            repos.mavenCentral()
+        }
+        if (repos.findByName('Gradle Central Plugin Repository') == null) {
+            repos.gradlePluginPortal()
+        }
+    }
+}

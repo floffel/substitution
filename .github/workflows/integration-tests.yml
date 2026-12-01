@@ -707,6 +707,17 @@ jobs:
           flutter precache --android
           flutter pub get
 
+      - name: 'Let Gradle resolve Kotlin from Maven Central'
+        # Flutter includes flutter_tools/gradle as a composite build that declares no
+        # pluginManagement repositories, so it resolves Kotlin through the Gradle Plugin
+        # Portal, which 303-redirects to Maven Central. That redirect fails often enough
+        # per runner ("Could not resolve org.jetbrains.kotlin:kotlin-stdlib:2.3.20") to
+        # kill whole shards, so hand every build in the composite a direct source.
+        run: |
+          mkdir -p "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          cp config/gradle/00-repositories.init.gradle "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/"
+          ls -l "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+
       - name: 'Start Matrix test server'
         run: |
           # Pre-pull images to avoid timeouts during startup
