@@ -1,0 +1,37 @@
+name: Emulator Boot Probe
+
+# Throwaway workflow: finds the highest emulator system image that actually boots on
+# GitHub-hosted runners, so the real Android job can stop guessing. Delete once the
+# integration workflow pins a level that works.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ['34', '35', '36', '37.0']
+    name: 'Boot API ${{ matrix.api }}'
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 'Boot emulator'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: default
+          arch: x86_64
+          profile: pixel_4
+          ram-size: 3072M
+          heap-size: 512M
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          emulator-boot-timeout: 600
+          disable-animations: true
+          script: |
+            echo "sdk=$(adb shell getprop ro.build.version.sdk)"
+            echo "release=$(adb shell getprop ro.build.version.release)"
+            echo "abi=$(adb shell getprop ro.product.cpu.abi)"
