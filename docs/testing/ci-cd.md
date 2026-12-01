@@ -620,6 +620,29 @@ flutter test integration_test/ -k "login" -d web-server
     pull-requests: write
   ```
 
+## Android Emulator Requirements (CI)
+
+Three things have to line up before an Android shard can run a single test:
+
+1. **KVM.** GitHub's Linux runners expose `/dev/kvm` as `root:kvm 0660` and the `runner`
+   user is not in the `kvm` group. Left alone, the emulator action starts the AVD with
+   `-accel off`, which emulator 37.3.x refuses to launch at all, so no device ever appears
+   and every shard times out. The job opens the device (`chmod 666 /dev/kvm` plus a udev
+   rule) and pins `disable-linux-hw-accel: false`; the emulator then boots in ~20s.
+2. **Maven Central.** Flutter includes `flutter_tools/gradle` as a composite build that
+   declares no `pluginManagement` repositories, so its Kotlin dependencies resolve through
+   the Gradle Plugin Portal, which 303-redirects to Maven Central. That redirect fails for
+   a share of runner IPs. `config/gradle/00-repositories.init.gradle` is installed into
+   `$GRADLE_USER_HOME/init.d` so every build in the composite can reach Central directly.
+3. **Runtime permissions.** Since Android 16 the app waits for `ACCESS_LOCAL_NETWORK`
+   before it talks to a homeserver on the local network - which is where the test
+   homeserver (10.0.2.2) lives. `scripts/lib/platform_android.sh` installs the pre-built
+   APK, grants the runtime permissions a consenting user would grant, and re-grants them
+   **before every test file**: `flutter test` reinstalls the APK and the grant does not
+   survive that. A lost grant looks exactly like a hung app, because the host page waits
+   for a dialog nobody taps, so a failing file also dumps the focused window and the app's
+   runtime permission state into `test-results/android-*.log`.
+
 ## References
 
 - [GitHub Actions Documentation](https://docs.github.com/en/actions)
