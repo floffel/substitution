@@ -260,6 +260,9 @@ locale renders the English text instead of the raw key. `easy_localization` cann
 GitHub Actions workflow at `.github/workflows/integration-tests.yml`:
 - Runs `flutter analyze` on every push/PR
 - Pins Flutter `3.50.1`, JDK 21, and an API `37.0` emulator image (matching `targetSdk`) for the
+  Android shards. **Write that level as `"37.0"`, quoted.** Unquoted it is a YAML float, GitHub
+  hands the emulator action the string `37`, sdkmanager looks for the nonexistent
+  `platforms;android-37`, and every Android shard dies in under a minute.
   Android job — Android 17 uses minor SDK packages, so there is no plain `android-37`
 - Unit + widget tests (no Docker)
 - Multi-platform integration tests: Web (Chrome), Linux, iOS, Android — all sharded

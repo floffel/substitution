@@ -113,6 +113,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `flutter_quill` 11 cannot satisfy, and the in-app wizard needs no dependency at all.
 
 ### Fixed
+- **Android CI shards never started an emulator.** The emulator steps asked for
+  `api-level: 37.0`, which YAML reads as the float `37.0` and GitHub passes on as the string
+  `37`. sdkmanager then looked for `platforms;android-37`, which does not exist because Android
+  17 only ships minor SDK packages (`android-37.0`, `android-37.1`), so all 19 Android shards
+  aborted within a minute. The level is now the quoted string `"37.0"`.
 - **16 KB page alignment for `armeabi-v7a` (Play-blocking).** Cargokit passes
   `-Wl,-z,max-page-size=16384` only for `arm64-v8a` and `x86_64`, so the 32-bit ARM build of the
   Rust `libvodozemac_bindings_dart.so` came out at `p_align=4096` while every other library was

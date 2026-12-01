@@ -714,12 +714,14 @@ jobs:
         with:
           # Runs on the API level the app targets. Android 17 ships minor SDKs, so the packages
           # are `platforms;android-37.0` and `system-images;android-37.0;default;x86_64` (there
-          # is no plain `android-37`); both exist, and the action passes `api-level` through as
-          # a string with no numeric validation. AOSP ("default") images are leaner and the app
-          # needs no Google APIs. For a runtime 16 KB page-size test, switch one job to
+          # is no plain `android-37`). The quotes below are load-bearing: unquoted `37.0` is a
+          # YAML float, which GitHub renders as the string "37", and the emulator action then
+          # asks sdkmanager for `platforms;android-37`, which does not exist — every shard dies
+          # within a minute. AOSP ("default") images are leaner and the app needs no Google
+          # APIs. For a runtime 16 KB page-size test, switch one job to
           # `target: google_apis_ps16k` (also published for API 37.x) - see
           # scripts/check_16kb_alignment.py for the static check that covers this today.
-          api-level: 37.0
+          api-level: "37.0"
           target: default
           arch: x86_64
           profile: pixel_4
@@ -750,7 +752,7 @@ jobs:
           ANDROID_TEST_TIMEOUT: 1800
         with:
           # keep in sync with the primary Android emulator step
-          api-level: 37.0
+          api-level: "37.0"
           target: default
           arch: x86_64
           profile: pixel_4
