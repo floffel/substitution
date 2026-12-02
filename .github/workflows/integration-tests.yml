@@ -51,6 +51,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The Gradle warm below needs a JDK; AGP 9 wants 17 at least.
+      - name: 'Setup Java'
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
       - name: 'Setup Flutter'
         uses: subosito/flutter-action@v2
         with:
@@ -62,6 +69,40 @@ jobs:
 
       - name: 'Validate Flutter setup'
         run: flutter doctor -v
+
+      - name: 'Warm the Gradle cache for the Android shards'
+        # Resolving Flutter's composite build needs org.gradle.kotlin.kotlin-dsl, which is
+        # published on the Gradle Plugin Portal and nowhere else. Nineteen shards asking that
+        # one host at once means losing a shard whenever a runner IP cannot reach it, so the
+        # download happens once here and the shards restore it. A full build is not needed:
+        # the plugin classpath resolves while the settings script is evaluated, and Gradle
+        # keeps what it downloaded even when the build then stops for want of an SDK
+        # platform, which is expected in this job.
+        continue-on-error: true
+        run: |
+          mkdir -p "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          cp config/gradle/00-repositories.init.gradle "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/"
+          FLUTTER_SDK="${FLUTTER_ROOT:-$(cd "$(dirname "$(dirname "$(command -v flutter)")")" && pwd)}"
+          echo "flutter.sdk=$FLUTTER_SDK" > android/local.properties
+          cd android
+          for attempt in 1 2 3 4 5; do
+            if ./gradlew --no-daemon help; then
+              break
+            fi
+            sleep $((15 * attempt))
+          done
+          true
+
+      - name: 'Save the warmed Gradle cache'
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/build-cache-1
+            ~/.gradle/wrapper/dists
+          key: gradle-android-v1-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties', 'pubspec.lock') }}
 
       - name: 'Analyze code'
         run: flutter analyze --no-pub
