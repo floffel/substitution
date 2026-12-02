@@ -92,12 +92,20 @@ jobs:
           unzip -q -o "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP/gradle-dist"
           gradle_bin="$RUNNER_TEMP/gradle-dist/gradle-$gradle_version/bin/gradle"
 
-          plugin_dir="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1/org.gradle.kotlin/kotlin-dsl"
+          gradle_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
           warm_ok=false
           for attempt in 1 2 3 4 5; do
-            "$gradle_bin" --no-daemon -p android help \
-                > "$RUNNER_TEMP/gradle-warm.log" 2>&1 || true
-            if [[ -d "$plugin_dir" ]]; then
+            if "$gradle_bin" --no-daemon -p android help \
+                > "$RUNNER_TEMP/gradle-warm.log" 2>&1; then
+              warm_ok=true
+              break
+            fi
+            # Configuration may stop for something this job lacks while the plugin
+            # classpath - the only thing the portal serves - is already downloaded,
+            # and that is precisely what the shards must not fetch again.
+            if find "$gradle_home/caches/modules-2/files-2.1" -maxdepth 1 -type d \
+                -name 'org.gradle.kotlin*' 2>/dev/null \
+                | grep -q .; then
               warm_ok=true
               break
             fi
