@@ -168,6 +168,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fullscreen file viewer uses `DismissiblePageBackground.none()` for the dismissible background
   (`backgroundColor` was removed in `dismissible_page` 2).
 
+### Tests
+- **Android shards keep their runtime permissions.** `flutter test` uninstalls the app when a
+  test file finishes and runtime permissions belong to the installation, so file #2 of every
+  shard started without `ACCESS_LOCAL_NETWORK` and waited on the host page for a dialog nobody
+  can tap - which is why each of the 19 shards failed on its second file. The runner now keeps
+  the installation (`--no-uninstall`), empties the app data per file with `pm clear` (the state
+  the first-launch tests actually need), grants the permissions a consenting user grants right
+  after that, and re-grants from a background watcher while a file runs in case the APK is
+  replaced underneath it. A failing file also dumps the focused window and the permission state
+  into `test-results/android-*.log`, so a lost grant cannot be mistaken for a hung app again.
+- **Gradle survives a hostile runner IP.** `org.gradle.kotlin.kotlin-dsl`, which Flutter's
+  composite build needs before it can configure, is published on the Gradle Plugin Portal and
+  nowhere else, and that host is unreachable from a share of runner IPs. Gradle downloads are
+  now cached between shards, the pre-build retries five times with a growing pause, and
+  `config/gradle/00-repositories.init.gradle` gives every build Google plus Maven Central
+  directly instead of relying on the portal's 303 redirect.
+- **Feed scroll in the engagement test.** `Messages from test_general room are visible` dragged
+  one screen at a time, which does not reliably ask the paged feed for its next page; it flings
+  with momentum now and waits for each page to arrive, the way `history_and_cache_test` already
+  did.
+- **Quiet logout in `matrix_integration_test`.** The background sync outlived the test that
+  started it, so its next request ran with a token Synapse had just invalidated and the
+  soft-logout path threw a `No refresh token available` exception onto whichever test happened
+  to be running. The sync loop is stopped before the logout, and soft logout is a no-op there.
+
 ### Kept on older majors
 - `connectivity_plus` `^7.3.1` — 7.3.2 pulls `dbus` 0.8 via `nm` 0.6 while `geolocator_linux`
   still pins `dbus` ^0.7.3.
