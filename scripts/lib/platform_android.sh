@@ -196,11 +196,16 @@ ANDROID_RUNTIME_PERMISSIONS=(
 
 android_grant_permissions() {
     local app_id="art.substitution.substitution"
+    local command=""
     local permission
     for permission in "${ANDROID_RUNTIME_PERMISSIONS[@]}"; do
-        adb -s "$ANDROID_DEVICE_ID" shell pm grant "$app_id" "$permission" \
-            2>/dev/null || true
+        command="${command}pm grant ${app_id} ${permission}; "
     done
+    # One shell round trip rather than one per permission: the adb server that
+    # answers here is the one the running flutter test is talking to, and a
+    # permission the API level does not know about just fails inside the device
+    # shell without stopping the rest.
+    adb -s "$ANDROID_DEVICE_ID" shell "$command" >/dev/null 2>&1 || true
 }
 
 # Report what the platform actually believes, so a silently failed grant cannot be
@@ -233,7 +238,7 @@ android_permission_watch_start() {
     (
         while :; do
             android_grant_permissions
-            sleep 2
+            sleep 3
         done
     ) &
     ANDROID_PERMISSION_WATCH_PID=$!

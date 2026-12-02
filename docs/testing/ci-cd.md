@@ -642,7 +642,7 @@ Three things have to line up before an Android shard can run a single test:
    so file #2 of a shard used to start ungranted and hang on the host page waiting for a
    dialog nobody taps. The runner now passes `--no-uninstall`, and each file starts from
    `pm clear` (empty app data, which the first-launch tests need) followed by the grants,
-   with a background watcher re-granting every two seconds while a file runs in case the
+   with a background watcher re-granting every few seconds while a file runs in case the
    APK gets replaced underneath it. A lost grant still looks exactly like a hung app, so a
    failing file dumps the focused window and the app's runtime permission state into
    `test-results/android-*.log`.
