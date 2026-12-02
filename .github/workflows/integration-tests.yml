@@ -71,30 +71,47 @@ jobs:
         run: flutter doctor -v
 
       - name: 'Warm the Gradle cache for the Android shards'
-        # Resolving Flutter's composite build needs org.gradle.kotlin.kotlin-dsl, which is
-        # published on the Gradle Plugin Portal and nowhere else. Nineteen shards asking that
-        # one host at once means losing a shard whenever a runner IP cannot reach it, so the
-        # download happens once here and the shards restore it. A full build is not needed:
-        # the plugin classpath resolves while the settings script is evaluated, and Gradle
-        # keeps what it downloaded even when the build then stops for want of an SDK
-        # platform, which is expected in this job.
+        id: warm-gradle
+        # Resolving Flutter's composite build needs org.gradle.kotlin.kotlin-dsl, and the
+        # Gradle Plugin Portal is its only publisher. Nineteen shards asking that one host at
+        # once means losing a shard whenever a runner IP cannot reach it, so the download
+        # happens once here and every shard restores it. The app's ./gradlew is gitignored -
+        # Flutter lays it down during a build - so run the distribution the wrapper pins
+        # instead. Success is measured by the artifact landing in the cache, because the
+        # build legitimately stops afterwards on an SDK platform this job does not have.
         continue-on-error: true
         run: |
           mkdir -p "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
           cp config/gradle/00-repositories.init.gradle "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/"
-          FLUTTER_SDK="${FLUTTER_ROOT:-$(cd "$(dirname "$(dirname "$(command -v flutter)")")" && pwd)}"
-          echo "flutter.sdk=$FLUTTER_SDK" > android/local.properties
-          cd android
+          echo "flutter.sdk=${FLUTTER_ROOT:-$(cd "$(dirname "$(dirname "$(command -v flutter)")")" && pwd)}" > android/local.properties
+
+          gradle_version=$(sed -n 's/^distributionUrl=.*gradle-\([0-9.]*\)-bin\.zip.*/\1/p' android/gradle/wrapper/gradle-wrapper.properties)
+          echo "Warming the dependency cache with Gradle $gradle_version"
+          curl -fsSL -o "$RUNNER_TEMP/gradle.zip" \
+            "https://services.gradle.org/distributions/gradle-$gradle_version-bin.zip"
+          unzip -q -o "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP/gradle-dist"
+          gradle_bin="$RUNNER_TEMP/gradle-dist/gradle-$gradle_version/bin/gradle"
+
+          plugin_dir="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1/org.gradle.kotlin/kotlin-dsl"
+          warm_ok=false
           for attempt in 1 2 3 4 5; do
-            if ./gradlew --no-daemon help; then
+            "$gradle_bin" --no-daemon -p android help \
+                > "$RUNNER_TEMP/gradle-warm.log" 2>&1 || true
+            if [[ -d "$plugin_dir" ]]; then
+              warm_ok=true
               break
             fi
+            echo "Attempt $attempt did not reach the plugin portal:"
+            tail -20 "$RUNNER_TEMP/gradle-warm.log" || true
             sleep $((15 * attempt))
           done
-          true
+          echo "warm_ok=$warm_ok" >> "$GITHUB_OUTPUT"
 
       - name: 'Save the warmed Gradle cache'
-        if: always()
+        # Only a cache that actually holds something is worth a key: an empty entry would be
+        # restored by every shard and could never be replaced, since a store skips a key that
+        # already exists.
+        if: always() && steps.warm-gradle.outputs.warm_ok == 'true'
         continue-on-error: true
         uses: actions/cache/save@v5
         with:
@@ -102,7 +119,7 @@ jobs:
             ~/.gradle/caches/modules-2
             ~/.gradle/caches/build-cache-1
             ~/.gradle/wrapper/dists
-          key: gradle-android-v1-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties', 'pubspec.lock') }}
+          key: gradle-android-v2-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties', 'pubspec.lock') }}
 
       - name: 'Analyze code'
         run: flutter analyze --no-pub
@@ -773,9 +790,9 @@ jobs:
             ~/.gradle/caches/modules-2
             ~/.gradle/caches/build-cache-1
             ~/.gradle/wrapper/dists
-          key: gradle-android-v1-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties', 'pubspec.lock') }}
+          key: gradle-android-v2-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties', 'pubspec.lock') }}
           restore-keys: |
-            gradle-android-v1-${{ runner.os }}-
+            gradle-android-v2-${{ runner.os }}-
 
       - name: 'Start Matrix test server'
         run: |
@@ -907,7 +924,7 @@ jobs:
             ~/.gradle/caches/modules-2
             ~/.gradle/caches/build-cache-1
             ~/.gradle/wrapper/dists
-          key: gradle-android-v1-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties', 'pubspec.lock') }}
+          key: gradle-android-v2-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties', 'pubspec.lock') }}
 
    # ============================================================================
    # FINAL STATUS CHECK
