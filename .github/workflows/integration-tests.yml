@@ -718,6 +718,24 @@ jobs:
           cp config/gradle/00-repositories.init.gradle "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/"
           ls -l "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
 
+      - name: 'Cache Gradle dependencies'
+        id: cache-gradle
+        # org.gradle.kotlin.kotlin-dsl, which Flutter's composite build needs before it can
+        # even configure, is published on the Gradle Plugin Portal and nowhere else - Maven
+        # Central answers 404. That portal is unreachable for a small share of runner IPs,
+        # and a shard that cannot reach it cannot build an APK at all, so whatever an
+        # earlier run managed to download is worth keeping. Bump the v-salt when the
+        # Flutter version changes, since flutter_tools/gradle comes from the SDK.
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/build-cache-1
+            ~/.gradle/wrapper/dists
+          key: gradle-android-v1-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties', 'pubspec.lock') }}
+          restore-keys: |
+            gradle-android-v1-${{ runner.os }}-
+
       - name: 'Start Matrix test server'
         run: |
           # Pre-pull images to avoid timeouts during startup
@@ -835,6 +853,20 @@ jobs:
         if: always()
         continue-on-error: true
         run: docker compose down -v
+
+      - name: 'Warm the Gradle cache for the next run'
+        # Runs last so the download a shard paid for is the one the next shard gets. The
+        # action skips the upload when this job restored a cache that already matched, and
+        # concurrent shards with the same key simply lose the race to store it.
+        if: always() && steps.cache-gradle.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/build-cache-1
+            ~/.gradle/wrapper/dists
+          key: gradle-android-v1-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties', 'pubspec.lock') }}
 
    # ============================================================================
    # FINAL STATUS CHECK

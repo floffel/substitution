@@ -405,15 +405,21 @@ run_android_tests() {
     # A transient plugin-portal hiccup ("Could not resolve org.jetbrains.kotlin:...")
     # otherwise takes down the whole 90-minute shard, because the same resolution is
     # retried from inside the test run with the emulator already burning its budget.
-    for prebuild_attempt in 1 2 3; do
+    # Five attempts with a growing pause: the usual failure is a repository host that
+    # answers slowly or not at all from this runner's IP, and that clears up more often
+    # than not. Every attempt has to be cheap for the ones that resolve, which they are
+    # once Gradle has cached what it fetched.
+    local prebuild_backoff=15
+    for prebuild_attempt in 1 2 3 4 5; do
         run_with_timeout 1500 flutter build apk --debug --no-pub "${dart_defines[@]}" \
                 2>&1 | tee "${RESULTS_DIR}/android-prebuild.log"
         prebuild_exit=${PIPESTATUS[0]}
         if [[ $prebuild_exit -eq 0 ]]; then
             break
         fi
-        log_warn "Pre-build attempt ${prebuild_attempt} failed (exit ${prebuild_exit}) - retrying..."
-        sleep 20
+        log_warn "Pre-build attempt ${prebuild_attempt} failed (exit ${prebuild_exit}) - retrying in ${prebuild_backoff}s..."
+        sleep "$prebuild_backoff"
+        prebuild_backoff=$((prebuild_backoff * 2))
     done
     if [[ $prebuild_exit -ne 0 ]]; then
         log_warn "Pre-build failed or timed out (exit $prebuild_exit) — tests will likely fail due to build errors"
