@@ -171,18 +171,41 @@ void main() {
 
         // The seeded "Hello everyone" message can be pushed to a later
         // page once other tests have posted newer messages into
-        // test_general. Scroll through feed pages until it becomes visible.
+        // test_general, and a further page only appears once the paged feed
+        // has asked the homeserver for it. Fling rather than drag - the
+        // momentum at the end of a fling is what triggers that request - and
+        // let each page land before judging, because a page arrives over the
+        // network and is prepended above the current position.
         final feedScrollable = find.byType(Scrollable).first;
-        const maxPages = 10;
-        for (int i = 0;
-            i < maxPages &&
-                find.textContaining('Hello everyone').evaluate().isEmpty;
-            i++) {
-          await $.tester.drag(feedScrollable, const Offset(0, -800));
-          await settle($.tester, count: 3);
+        final seededMessage = find.textContaining('Hello everyone');
+        bool found = seededMessage.evaluate().isNotEmpty;
+        for (int page = 0; page < 25 && !found; page++) {
+          try {
+            await $.tester.fling(feedScrollable, const Offset(0, -1000), 2000);
+          } catch (e) {
+            debugPrint('ENGAGEMENT: stopped scrolling after $page pages ($e)');
+            break;
+          }
+          for (int frame = 0; frame < 20 && !found; frame++) {
+            await $.tester.pump(const Duration(milliseconds: 250));
+            found = seededMessage.evaluate().isNotEmpty;
+          }
         }
 
-        expect(find.textContaining('Hello everyone'), findsAtLeastNWidgets(1));
+        if (!found) {
+          debugPrint(
+            'ENGAGEMENT: seeded message not visible after scrolling; '
+            'feed rooms=${app.globalMatrixClient?.rooms.length ?? 0}',
+          );
+        }
+
+        expect(
+          found,
+          isTrue,
+          reason:
+              'The seeded "Hello everyone" message should be reachable by '
+              'scrolling back through the feed.',
+        );
         debugPrint('✓ ENGAGEMENT: Seeded messages verified in feed');
       },
       timeout: const Timeout(
