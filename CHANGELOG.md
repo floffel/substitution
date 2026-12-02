@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-02
+
 ### Added
 - **First-launch "how to use this app" tour.** After the age-gate disclaimer, the onboarding
   wizard now teaches the app itself before asking for a server: four skippable pages covering the
