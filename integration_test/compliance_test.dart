@@ -49,6 +49,7 @@ void main() {
     testWidgets(
       'Legal page accessibility check',
       (tester) async {
+        if (!await skipIfNoMatrix(matrixServer: testMatrixServer)) return;
         final $ = wrapTester(tester);
         AgeGatePage.confirmed = true;
         app.main();

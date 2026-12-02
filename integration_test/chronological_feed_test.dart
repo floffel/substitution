@@ -86,6 +86,7 @@ void main() {
     testWidgets('Feed loads and shows messages chronologically', (
       tester,
     ) async {
+      if (!await skipIfNoMatrix(matrixServer: testMatrixServer)) return;
       debugPrint('CHRONO_FEED: Starting chronological feed test...');
       final $ = wrapTester(tester);
       AgeGatePage.confirmed = true;

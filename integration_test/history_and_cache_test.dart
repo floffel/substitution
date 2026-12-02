@@ -84,6 +84,11 @@ void main() {
     testWidgets(
       'Fetch very old messages via pagination',
       (tester) async {
+        if (!await skipIfNoMatrix(
+          matrixServer: effectiveMatrixServer(testMatrixServer),
+        )) {
+          return;
+        }
         final $ = wrapTester(tester);
 
         app.main();

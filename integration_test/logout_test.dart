@@ -51,6 +51,7 @@ void main() {
     testWidgets(
       'Consolidated Logout test: Login -> Logout -> Verify back to intro',
       (tester) async {
+        if (!await skipIfNoMatrix(matrixServer: testMatrixServer)) return;
         final $ = wrapTester(tester);
         AgeGatePage.confirmed = true;
         app.main();

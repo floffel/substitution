@@ -84,6 +84,7 @@ void main() {
     });
 
     testWidgets('Display unified feed from multiple rooms', (tester) async {
+      if (!await skipIfNoMatrix(matrixServer: testMatrixServer)) return;
       debugPrint('UNIFIED_FEED: Starting unified feed test...');
       final $ = wrapTester(tester);
       AgeGatePage.confirmed = true;

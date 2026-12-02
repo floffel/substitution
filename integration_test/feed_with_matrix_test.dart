@@ -87,6 +87,7 @@ void main() {
     testWidgets(
       'Display unified feed from multiple rooms',
       (tester) async {
+        if (!await skipIfNoMatrix(matrixServer: testMatrixServer)) return;
         debugPrint('FEED_MATRIX: Starting unified feed test...');
         final $ = wrapTester(tester);
         AgeGatePage.confirmed = true;
@@ -188,6 +189,7 @@ void main() {
     testWidgets(
       'Feed loads and shows messages chronologically',
       (tester) async {
+        if (!await skipIfNoMatrix(matrixServer: testMatrixServer)) return;
         debugPrint('FEED_CHRONO: Starting chronological feed test...');
         final $ = wrapTester(tester);
         AgeGatePage.confirmed = true;

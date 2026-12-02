@@ -91,6 +91,7 @@ void main() {
     testWidgets(
       'Feed loads and shows messages chronologically - Stable Version',
       (tester) async {
+        if (!await skipIfNoMatrix(matrixServer: testMatrixServer)) return;
         debugPrint('STABLE_FEED: Starting chronological feed verification...');
 
         final $ = wrapTester(tester);

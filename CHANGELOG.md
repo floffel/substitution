@@ -194,6 +194,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   started it, so its next request ran with a token Synapse had just invalidated and the
   soft-logout path threw a `No refresh token available` exception onto whichever test happened
   to be running. The sync loop is stopped before the logout, and soft logout is a no-op there.
+- **Maven Central is off the critical path.** Nineteen Android shards resolving at once make
+  `repo.maven.apache.org` answer `429 Too Many Requests` for the shared runner IPs, and Gradle
+  fails the whole configuration on one 429 - taking down `io.flutter` engine artifacts that live
+  on another host entirely, for a pre-build that then retried for eighteen minutes without ever
+  installing. Google's Central mirror and the Flutter engine bucket are listed before
+  `mavenCentral()`, `flutter precache --android` puts the engine binaries into the cache the
+  setup job publishes, and shards stagger their first build by shard index.
+- **A skipped test no longer boots the app.** Every Matrix test skips on the iOS shards, which
+  run without a homeserver - but the body still called `app.main()` before noticing, and the
+  translation load of that boot arrived one frame after the previous test had finished:
+  `Unable to load asset: "assets/translations/en.json"`, thrown after completion, which the
+  runner charges to a test that had already passed. The homeserver is now probed where the
+  decision is made, before anything is started.
 
 ### Kept on older majors
 - `connectivity_plus` `^7.3.1` — 7.3.2 pulls `dbus` 0.8 via `nm` 0.6 while `geolocator_linux`

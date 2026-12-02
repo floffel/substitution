@@ -54,6 +54,7 @@ void main() {
     testWidgets(
       'Complete onboarding: host selection -> login -> view feed',
       (tester) async {
+        if (!await skipIfNoMatrix(matrixServer: testMatrixServer)) return;
         final $ = wrapTester(tester);
         AgeGatePage.confirmed = true;
         app.main();

@@ -36,6 +36,7 @@ void main() {
     });
 
     testWidgets('Pull-to-refresh on feed', (tester) async {
+      if (!await skipIfNoMatrix(matrixServer: testMatrixServer)) return;
       final $ = wrapTester(tester);
       AgeGatePage.confirmed = true;
       app.main();

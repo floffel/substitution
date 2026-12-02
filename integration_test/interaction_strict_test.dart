@@ -98,6 +98,7 @@ void main() {
       TestSynchronizer.createSynchronizedTest(
         'STRICT: Tap message shows reaction and reply options',
         (tester) async {
+          if (!await skipIfNoMatrix(matrixServer: testMatrixServer)) return;
           if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
             markTestSkipped(
               'Skipping: interaction_strict_test too slow for Android CI emulator',
@@ -141,6 +142,7 @@ void main() {
     testWidgets(
       'STRICT: Reaction option exists',
       (tester) async {
+        if (!await skipIfNoMatrix(matrixServer: testMatrixServer)) return;
         if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
           markTestSkipped(
             'Skipping: interaction_strict_test too slow for Android CI emulator',
@@ -172,6 +174,7 @@ void main() {
     testWidgets(
       'STRICT: Can open emoji picker and react to message',
       (tester) async {
+        if (!await skipIfNoMatrix(matrixServer: testMatrixServer)) return;
         if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
           markTestSkipped(
             'Skipping: interaction_strict_test too slow for Android CI emulator',
@@ -203,6 +206,7 @@ void main() {
     );
 
     testWidgets('STRICT: Reply option exists', (tester) async {
+      if (!await skipIfNoMatrix(matrixServer: testMatrixServer)) return;
       if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
         markTestSkipped(
           'Skipping: interaction_strict_test too slow for Android CI emulator',
@@ -232,6 +236,7 @@ void main() {
     testWidgets(
       'STRICT: Can open reply composer',
       (tester) async {
+        if (!await skipIfNoMatrix(matrixServer: testMatrixServer)) return;
         if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
           markTestSkipped(
             'Skipping: interaction_strict_test too slow for Android CI emulator',

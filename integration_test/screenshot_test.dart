@@ -251,6 +251,7 @@ void main() {
     testWidgets(
       'Capture all post-login screenshots',
       (tester) async {
+        if (!await skipIfNoMatrix(matrixServer: _testMatrixServer)) return;
         _setPhoneViewport(tester);
         final $ = wrapTester(tester);
 

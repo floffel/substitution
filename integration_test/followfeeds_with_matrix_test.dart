@@ -37,6 +37,7 @@ void main() {
     testWidgets(
       'User can navigate to Follow Feeds and see joined rooms',
       (tester) async {
+        if (!await skipIfNoMatrix(matrixServer: testMatrixServer)) return;
         final $ = wrapTester(tester);
         AgeGatePage.confirmed = true;
         app.main();

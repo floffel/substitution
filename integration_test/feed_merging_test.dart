@@ -77,6 +77,7 @@ void main() {
     testWidgets(
       'Messages from multiple rooms are interleaved correctly in chronological order',
       (tester) async {
+        if (!await skipIfNoMatrix(matrixServer: testMatrixServer)) return;
         final $ = wrapTester(tester);
         app.main();
 
