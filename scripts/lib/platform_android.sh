@@ -187,18 +187,83 @@ android_stop_emulator() {
 # app on the same code path a consenting user takes. Permissions that the running
 # API level does not know about just fail here, so every grant is best effort.
 # ---------------------------------------------------------------------------
+ANDROID_RUNTIME_PERMISSIONS=(
+    android.permission.ACCESS_LOCAL_NETWORK
+    android.permission.POST_NOTIFICATIONS
+    android.permission.ACCESS_FINE_LOCATION
+    android.permission.ACCESS_COARSE_LOCATION
+)
+
 android_grant_permissions() {
     local app_id="art.substitution.substitution"
     local permission
-    for permission in \
-        android.permission.ACCESS_LOCAL_NETWORK \
-        android.permission.POST_NOTIFICATIONS \
-        android.permission.ACCESS_FINE_LOCATION \
-        android.permission.ACCESS_COARSE_LOCATION; do
+    for permission in "${ANDROID_RUNTIME_PERMISSIONS[@]}"; do
         adb -s "$ANDROID_DEVICE_ID" shell pm grant "$app_id" "$permission" \
             2>/dev/null || true
     done
-    log_debug "Granted runtime permissions to $app_id (unsupported ones skipped)"
+}
+
+# Report what the platform actually believes, so a silently failed grant cannot be
+# mistaken for an app bug.
+android_report_permissions() {
+    local app_id="art.substitution.substitution"
+    local granted
+    granted=$(adb -s "$ANDROID_DEVICE_ID" shell dumpsys package "$app_id" 2>/dev/null \
+        | tr -d '\r' | grep -c "granted=true" || true)
+    if [[ "${granted:-0}" -gt 0 ]]; then
+        log_debug "Runtime permissions on $app_id: ${granted} granted"
+    else
+        log_warn "No runtime permissions granted to $app_id - permission dialogs will block the app"
+    fi
+}
+
+# ---------------------------------------------------------------------------
+# Keeping the grants alive while a test file runs
+#
+# `flutter test` installs the APK itself, so a grant applied before the call can
+# land on a package that is about to be replaced. The install is followed by
+# several seconds of onboarding before anything asks for a permission, which is
+# more than enough time for this watcher to close the gap. It is a safety net:
+# the primary defence is `--no-uninstall` plus an explicit grant before the run.
+# ---------------------------------------------------------------------------
+ANDROID_PERMISSION_WATCH_PID=""
+
+android_permission_watch_start() {
+    [[ -n "$ANDROID_PERMISSION_WATCH_PID" ]] && return 0
+    (
+        while :; do
+            android_grant_permissions
+            sleep 2
+        done
+    ) &
+    ANDROID_PERMISSION_WATCH_PID=$!
+}
+
+android_permission_watch_stop() {
+    if [[ -n "$ANDROID_PERMISSION_WATCH_PID" ]]; then
+        kill "$ANDROID_PERMISSION_WATCH_PID" 2>/dev/null || true
+        wait "$ANDROID_PERMISSION_WATCH_PID" 2>/dev/null || true
+        ANDROID_PERMISSION_WATCH_PID=""
+    fi
+}
+
+# ---------------------------------------------------------------------------
+# Per-file starting point
+#
+# Integration tests assert the first-launch experience, so every file needs an
+# empty app. Clearing the data directory delivers that without uninstalling,
+# which is what keeps the runtime grants (and therefore the dialog-free login
+# flow) alive across the whole shard.
+# ---------------------------------------------------------------------------
+android_reset_app_state() {
+    local app_id="art.substitution.substitution"
+    adb -s "$ANDROID_DEVICE_ID" shell am force-stop "$app_id" 2>/dev/null || true
+    if ! adb -s "$ANDROID_DEVICE_ID" shell pm clear "$app_id" >/dev/null 2>&1; then
+        # Either the package is gone or the app was never started; both are fine,
+        # the watcher grants as soon as the APK is installed.
+        log_debug "pm clear reported a problem for $app_id (not installed yet?)"
+    fi
+    android_grant_permissions
 }
 
 # ---------------------------------------------------------------------------
@@ -309,6 +374,9 @@ run_android_tests() {
         "--device-id=$ANDROID_DEVICE_ID"
         "--reporter=expanded"
         "--concurrency=1"
+        # Uninstalling between files revokes the runtime grants, and the next file
+        # then waits forever on a permission dialog nobody can tap.
+        "--no-uninstall"
         "${dart_defines[@]}"
     )
 
@@ -353,6 +421,7 @@ run_android_tests() {
             >"${RESULTS_DIR}/android-install.log" 2>&1; then
             android_grant_permissions
             log_info "Granted runtime permissions ahead of the first test file"
+            android_report_permissions
         else
             log_warn "Pre-install failed — tests will install the APK themselves"
         fi
@@ -416,9 +485,13 @@ run_android_tests() {
         : > "$file_log"
         # `flutter test` reinstalls the APK before every file, and a lost runtime
         # grant shows up as the app waiting forever on a dialog nobody can tap.
-        android_grant_permissions
+        # Empty app data plus granted permissions: the starting state file #1 of a
+        # shard gets, and every following file gets from here on out.
+        android_reset_app_state
+        android_permission_watch_start
         run_with_timeout "$timeout" flutter "${common_args[@]}" --no-pub "$test_file" 2>&1 | tee -a "$file_log" | tee -a "$log_file"
         local exit_code=${PIPESTATUS[0]}
+        android_permission_watch_stop
         parse_flutter_output "$file_log"
         local test_passed=$_PARSED_PASSED
         local test_failed=$_PARSED_FAILED
@@ -442,14 +515,14 @@ run_android_tests() {
             # Give the emulator time to settle before the retry
             adb -s "$ANDROID_DEVICE_ID" shell am force-stop art.substitution.substitution 2>/dev/null || true
             adb -s "$ANDROID_DEVICE_ID" shell am kill art.substitution.substitution 2>/dev/null || true
-            adb -s "$ANDROID_DEVICE_ID" shell pm clear art.substitution.substitution 2>/dev/null || true
-            # pm clear revokes grants, so the retry would sit on a permission dialog.
-            android_grant_permissions
+            android_reset_app_state
             sleep 10
 
             : > "$file_log"
+            android_permission_watch_start
             run_with_timeout "$timeout" flutter "${common_args[@]}" --no-pub "$test_file" 2>&1 | tee -a "$file_log" | tee -a "$log_file"
             exit_code=${PIPESTATUS[0]}
+            android_permission_watch_stop
             parse_flutter_output "$file_log"
             test_passed=$_PARSED_PASSED
             test_failed=$_PARSED_FAILED
@@ -493,6 +566,8 @@ run_android_tests() {
         adb -s "$ANDROID_DEVICE_ID" shell am kill art.substitution.substitution 2>/dev/null || true
         sleep 5
     done
+
+    android_permission_watch_stop
 
     local end_time
     end_time=$(date +%s)

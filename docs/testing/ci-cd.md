@@ -637,11 +637,15 @@ Three things have to line up before an Android shard can run a single test:
 3. **Runtime permissions.** Since Android 16 the app waits for `ACCESS_LOCAL_NETWORK`
    before it talks to a homeserver on the local network - which is where the test
    homeserver (10.0.2.2) lives. `scripts/lib/platform_android.sh` installs the pre-built
-   APK, grants the runtime permissions a consenting user would grant, and re-grants them
-   **before every test file**: `flutter test` reinstalls the APK and the grant does not
-   survive that. A lost grant looks exactly like a hung app, because the host page waits
-   for a dialog nobody taps, so a failing file also dumps the focused window and the app's
-   runtime permission state into `test-results/android-*.log`.
+   APK and grants the runtime permissions a consenting user would grant. The grants belong
+   to the *installation*, and `flutter test` uninstalls the app when a test file finishes,
+   so file #2 of a shard used to start ungranted and hang on the host page waiting for a
+   dialog nobody taps. The runner now passes `--no-uninstall`, and each file starts from
+   `pm clear` (empty app data, which the first-launch tests need) followed by the grants,
+   with a background watcher re-granting every two seconds while a file runs in case the
+   APK gets replaced underneath it. A lost grant still looks exactly like a hung app, so a
+   failing file dumps the focused window and the app's runtime permission state into
+   `test-results/android-*.log`.
 
 ## References
 
