@@ -1,6 +1,21 @@
 allprojects {
     repositories {
         google()
+        // Maven Central rate-limits the shared CI runner IPs (HTTP 429) as soon as the
+        // Android shards resolve at the same time, and Gradle treats that as fatal for the
+        // whole configuration - it aborts even for artifacts another repository serves
+        // happily. Google's mirror holds the same bytes without the per-IP limit, so ask it
+        // first and leave Central as the fallback for whatever it has not synced.
+        maven {
+            url 'https://maven-central.storage-download.googleapis.com/maven2/'
+        }
+        // The io.flutter engine artifacts live on the Flutter storage bucket. The Flutter
+        // Gradle plugin does register that repository, but after Central - so naming it
+        // here keeps a Central hiccup from taking down a debug build as well.
+        maven {
+            def flutterStorage = System.getenv('FLUTTER_STORAGE_BASE_URL') ?: 'https://storage.googleapis.com'
+            url "${flutterStorage}/download.flutter.io"
+        }
         mavenCentral()
     }
 }

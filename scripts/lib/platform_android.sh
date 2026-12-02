@@ -402,6 +402,15 @@ run_android_tests() {
     log_info "Pre-building Android APK (warms Gradle/NDK/CMake caches)..."
     local prebuild_exit=1
     local prebuild_attempt
+    if [[ -n "${CI:-}" ]] && [[ -n "${SHARD_INDEX:-}" ]] && [[ -n "${TOTAL_SHARDS:-}" ]]; then
+        # Every shard starts its first Gradle run in roughly the same second and a fleet of
+        # GitHub runners shares a handful of egress IPs, which is how a repository starts
+        # answering 429. Spread the first request over a minute; retries stay cheap because
+        # Gradle keeps whatever it already fetched.
+        local stagger=$(( (SHARD_INDEX * 11) % 75 ))
+        log_info "Staggering the pre-build by ${stagger}s (shard ${SHARD_INDEX}/${TOTAL_SHARDS})..."
+        sleep "$stagger"
+    fi
     # A transient plugin-portal hiccup ("Could not resolve org.jetbrains.kotlin:...")
     # otherwise takes down the whole 90-minute shard, because the same resolution is
     # retried from inside the test run with the emulator already burning its budget.

@@ -8,12 +8,23 @@
 // Maven Central serves those artifacts directly; the portal stays in the list because
 // org.gradle.kotlin:gradle-kotlin-dsl-plugins is only published there.
 //
+// Google's mirror of Maven Central is listed ahead of Central itself: under the parallel
+// load of the Android shards, repo.maven.apache.org answers 429 for the shared runner IPs,
+// and Gradle treats a 429 as fatal for the entire resolution instead of falling through to
+// the next repository. The mirror serves the same bytes without that per-IP limit.
+//
 // Installed into $GRADLE_USER_HOME/init.d by the Android CI job.
 gradle.beforeSettings { settings ->
     settings.pluginManagement { spec ->
         def repos = spec.repositories
         if (repos.findByName('Google') == null) {
             repos.google()
+        }
+        if (repos.findByName('MavenCentralMirror') == null) {
+            repos.maven { mirror ->
+                mirror.name = 'MavenCentralMirror'
+                mirror.url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+            }
         }
         if (repos.findByName('MavenRepo') == null) {
             repos.mavenCentral()

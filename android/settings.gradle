@@ -16,6 +16,11 @@ pluginManagement {
 
     repositories {
         google()
+        // Same reason as in build.gradle: Central answers 429 for shared runner IPs under
+        // parallel load, and one 429 fails the whole plugin classpath resolution.
+        maven {
+            url 'https://maven-central.storage-download.googleapis.com/maven2/'
+        }
         mavenCentral()
         gradlePluginPortal()
     }

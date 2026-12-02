@@ -85,6 +85,13 @@ jobs:
           cp config/gradle/00-repositories.init.gradle "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/"
           echo "flutter.sdk=${FLUTTER_ROOT:-$(cd "$(dirname "$(dirname "$(command -v flutter)")")" && pwd)}" > android/local.properties
 
+          # Flutter's own cache warmer: it resolves the engine artifacts (flutter_embedding,
+          # arm64_v8a_debug, x86_64_debug, ...) through Gradle, which drops them into the
+          # shared module cache this step then saves. Without it every shard downloads a few
+          # hundred megabytes of the same engine binaries at the same moment, which is what
+          # gets the runner IP rate-limited in the first place.
+          flutter precache --android || echo "::warning::flutter precache --android failed; shards will download the engine themselves"
+
           gradle_version=$(sed -n 's/^distributionUrl=.*gradle-\([0-9.]*\)-bin\.zip.*/\1/p' android/gradle/wrapper/gradle-wrapper.properties)
           echo "Warming the dependency cache with Gradle $gradle_version"
           curl -fsSL -o "$RUNNER_TEMP/gradle.zip" \
@@ -106,6 +113,14 @@ jobs:
             if find "$gradle_home/caches/modules-2/files-2.1" -maxdepth 1 -type d \
                 -name 'org.gradle.kotlin*' 2>/dev/null \
                 | grep -q .; then
+              warm_ok=true
+              break
+            fi
+            # Same reasoning for the engine binaries: they are the bulk of what a shard
+            # would otherwise download, so a cache holding them is worth saving even when
+            # configuration stopped for an unrelated reason.
+            if find "$gradle_home/caches/modules-2/files-2.1/io.flutter" -maxdepth 1 -type d \
+                -name '*_debug' 2>/dev/null | grep -q .; then
               warm_ok=true
               break
             fi

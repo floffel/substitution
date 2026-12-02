@@ -629,11 +629,18 @@ Three things have to line up before an Android shard can run a single test:
    `-accel off`, which emulator 37.3.x refuses to launch at all, so no device ever appears
    and every shard times out. The job opens the device (`chmod 666 /dev/kvm` plus a udev
    rule) and pins `disable-linux-hw-accel: false`; the emulator then boots in ~20s.
-2. **Maven Central.** Flutter includes `flutter_tools/gradle` as a composite build that
+2. **Repository access.** Flutter includes `flutter_tools/gradle` as a composite build that
    declares no `pluginManagement` repositories, so its Kotlin dependencies resolve through
    the Gradle Plugin Portal, which 303-redirects to Maven Central. That redirect fails for
    a share of runner IPs. `config/gradle/00-repositories.init.gradle` is installed into
    `$GRADLE_USER_HOME/init.d` so every build in the composite can reach Central directly.
+   Nineteen shards then make Central answer `429 Too Many Requests` for the shared runner
+   egress IPs - and Gradle treats a 429 as fatal for the whole configuration, so the shard
+   loses artifacts it never asked Central for. Both problems are answered with ordering:
+   `android/build.gradle` and `android/settings.gradle` list Google's Maven Central mirror
+   and the Flutter engine bucket ahead of `mavenCentral()`, and the setup job runs
+   `flutter precache --android` so the engine binaries are in the shared Gradle cache that
+   every shard restores. The shards additionally stagger their first build by shard index.
 3. **Runtime permissions.** Since Android 16 the app waits for `ACCESS_LOCAL_NETWORK`
    before it talks to a homeserver on the local network - which is where the test
    homeserver (10.0.2.2) lives. `scripts/lib/platform_android.sh` installs the pre-built
