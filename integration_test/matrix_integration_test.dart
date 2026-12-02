@@ -79,11 +79,18 @@ void main() {
       client = Client(
         'integration_test_${DateTime.now().millisecondsSinceEpoch}',
         database: database,
+        // Every test logs its device back out, and a token the server no longer
+        // knows about would otherwise send the SDK looking for a refresh token
+        // that this login never asked for.
+        onSoftLogout: (_) async {},
       );
     });
 
     tearDown(() async {
       if (client == null) return;
+      // Stop the sync loop first: its next request would run with the access
+      // token that the logout below is about to invalidate.
+      client!.backgroundSync = false;
       // Cleanup - logout, dispose, and close database
       try {
         if (client!.isLogged()) {
