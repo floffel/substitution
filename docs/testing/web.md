@@ -72,6 +72,27 @@ flutter devices
 
 You should see `web` listed in available devices.
 
+### Vodozemac Web Bindings (required for E2EE)
+
+The matrix SDK only sets up encryption while vodozemac reports itself as initialized, and on
+web that means loading wasm that the pub package does not ship. Vendor it once per checkout:
+
+```bash
+scripts/fetch_vodozemac_web.sh   # -> web/pkg/ (gitignored, pinned by SHA-256)
+```
+
+`./scripts/test.sh web` runs this for you when `web/pkg/` is missing. Without it the app still
+starts and public rooms work, but every encrypted room fails to decrypt — the console says
+`[E2EE] Could not load vodozemac` instead. Bumping `vodozemac` in `pubspec.lock` also means
+adding the new digest to that script.
+
+### E2EE Coverage
+
+`integration_test/e2ee_roundtrip_with_matrix_test.dart` logs in as `testuser1` and
+`testuser2`, creates an encrypted room, and asserts that a Megolm message sent by one device
+decrypts on the other. It is the guard for the failure mode where vodozemac is not loaded and
+every encrypted room quietly fails — it needs the test server and, on web, `web/pkg/`.
+
 ### Matrix Test Server (Optional but Recommended)
 
 For tests that interact with the Matrix chat backend:

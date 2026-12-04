@@ -76,6 +76,55 @@ entries DEFLATE-compressed, so a zip-offset-only check would inspect nothing).
   AGP 9 aborts with "Keystore file not set" if the file exists but points at a missing keystore.
   CI creates `key.properties` from secrets, so Play always gets a signed bundle.
 
+### Web (GitHub Pages) notes
+
+- **E2EE needs vodozemac loaded in every isolate.** `Client.init()` only builds its
+  `Encryption` object while `vodozemac.isInitialized()` holds; skip that and the app still logs
+  in, syncs and reads public rooms, but encrypted rooms stay permanently undecryptable and
+  nothing warns you. `CryptoBackend.ensureReady()`
+  (`lib/shared/services/crypto_backend.dart`) loads it for the main isolate before
+  `Client.init()`; `vodozemacInit:` in `main.dart` still covers the compute isolates, because
+  each isolate loads the library for itself.
+- **Web crypto is wasm, and wasm is not in the pub package.** Run `scripts/fetch_vodozemac_web.sh`
+  to vendor `web/pkg/` (gitignored, pinned to the `vodozemac` lockfile version by SHA-256)
+  before `flutter build web`; `./scripts/test.sh web` fetches it on its own. The Pages job
+  fetches it too, and its "Verify web artifact" step fails if `build/web/pkg/` came out empty.
+  A missing `web/pkg/` leaves the wasm glue `<script>` never firing its `load` event, so
+  `ensureReady()` bounds the load with a timeout instead of hanging startup forever.
+- **Cross-origin is not the blocker.** Homeservers answer the client API and
+  `/.well-known/matrix/client` with `Access-Control-Allow-Origin: *` (CI's Synapse sets
+  `allowed_origins: ["*"]`), so a Pages origin may call them directly. What does bite: Pages is
+  HTTPS-only, so `http://` homeservers are blocked as mixed content, and Chrome private-network
+  access blocks LAN homeservers unless the reverse proxy answers
+  `Access-Control-Allow-Private-Network`.
+- **Web crypto runs on the main thread, and that is the SDK's doing.** matrix 18's
+  `NativeImplementationsWebWorker` only offloads `shrinkImage` and `calcImageMetadata`; Olm and
+  Megolm calls go straight to vodozemac from the isolate that owns the `Client`. Moving them to
+  a worker means changing the SDK, not adding a worker entrypoint. flutter_rust_bridge's
+  "missing cross-origin headers" warning is cosmetic — Pages cannot send COOP/COEP, and the
+  wasm still loads and signs fine.
+- **The Pages artifact is self-contained.** `--no-web-resources-cdn` vendors canvaskit/skwasm
+  instead of pulling them from `www.gstatic.com`. `flutter_bootstrap.js` keeps the gstatic URL
+  as a literal either way, so gate on `"useLocalCanvasKit":true`, never on the URL being absent.
+- **Never let Sentry gate startup.** `await SentryFlutter.init(…)` before `runApp` never
+  completed in the release web build with an empty DSN, so nothing was ever mounted: the Pages
+  deployment sat on the startup screen with no route, no SSO callback and no console output —
+  and `flutter run` hides this because debug builds complete. Passing `runApp` through Sentry's
+  `appRunner:` is also wrong: it runs the widget tree in Sentry's zone while the binding lives
+  in the root one (the "Zone mismatch" error). `main()` now skips Sentry entirely when no
+  `SENTRY_DSN` is configured and otherwise initializes it beside the UI (`unawaited` +
+  `catchError`).
+- **SSO on Pages works end to end.** `resolveAppUrl()`
+  (`lib/shared/platform/web_helpers_web.dart`) builds the redirect against `<base href>`, so the
+  IdP returns the user under `/substitution/` where `web/404.html` can rewrite it, and
+  `GoRouter(initialLocation: getInitialLocation())` seeds the router from the address bar
+  instead of a hardcoded `'/'`. Verified against a served release build: 404 shim →
+  `index.html` restore → `[SSO] callback token=YES, hs=http://localhost:8008` → token login.
+- **`assets/translations/<lang>.json` 404s are expected noise.** With
+  `useFallbackTranslations` on, easy_localization also loads the bare language file (it asks
+  for `de.json` even though only `de-DE.json` ships) and swallows the miss on purpose. Do not
+  add alias assets to quiet the log; they would just duplicate JSON that can drift.
+
 **UI library**: this app imports `package:material_ui/material_ui.dart` (and
 `package:cupertino_ui/cupertino_ui.dart`), the upstream replacement for
 `package:flutter/material.dart`, which Flutter 3.50 marks deprecated. New files must follow the
@@ -88,7 +137,8 @@ same convention — importing the old library makes `flutter analyze` fail.
 | `flutter pub get` | Install dependencies |
 | `flutter run` | Run the app (debug mode) |
 | `flutter build <platform>` | Build for platform (`apk`, `ios`, `web`, `linux`, `windows`, `macos`) |
-| `flutter build web --wasm --base-href /substitution/` | Production web build with WASM |
+| `scripts/fetch_vodozemac_web.sh` | Vendor the vodozemac wasm bindings into `web/pkg/` (needed for web E2EE) |
+| `flutter build web --wasm --base-href /substitution/ --no-web-resources-cdn` | Production web build with WASM, self-contained |
 | `dart format .` | Format all Dart code |
 | `flutter analyze` | Run static analysis / linting |
 
