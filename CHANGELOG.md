@@ -7,6 +7,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-04
+
+### Added
+- **Web end-to-end encryption.** The matrix SDK only builds its `Encryption` object while
+  vodozemac reports itself as initialized (`Client.init()` gates on `vod.isInitialized()`), and
+  nothing ever loaded vodozemac in the main isolate — so E2EE was silently off on every
+  platform. Login, sync and public rooms kept working, which is exactly why it went unnoticed;
+  encrypted rooms were permanently undecryptable with no warning. `CryptoBackend.ensureReady()`
+  (`lib/shared/services/crypto_backend.dart`) now loads the backend before `Client.init()`, with
+  a 15 s bound on the load (a missing wasm glue `<script>` never fires its `load` event, so an
+  unbounded await would hang startup instead of reporting the degraded state) and a
+  once-only log naming the remedy. `vodozemac` became a direct dependency to keep the Dart
+  bindings pinned in lockstep with `flutter_vodozemac`.
+- **`scripts/fetch_vodozemac_web.sh`.** The wasm bindings the web build needs are not part of the
+  pub package, so they are now vendored into `web/pkg/` (gitignored). The version is read from
+  `pubspec.lock` and the release archive pinned by SHA-256 — Dart bindings and compiled library
+  have to be the same version. Wired into the Pages job and into `./scripts/test.sh web`.
+- **E2EE regression test.** `integration_test/e2ee_roundtrip_with_matrix_test.dart` logs in as
+  `testuser1` and `testuser2`, creates an encrypted room and asserts that a Megolm message sent
+  by one device decrypts on the other — the guard for the failure mode where crypto is simply
+  absent. Covered by a unit test for the readiness gate
+  (`test/unit/crypto_backend_test.dart`).
+- **SSO lands on a project page.** The SSO redirect was built from `window.location.origin`, so
+  on `https://<user>.github.io/substitution/` the IdP returned the user to `/login-callback` at
+  the origin root — outside the app, where the Pages `404.html` rewrite never runs and the
+  `loginToken` was lost. `resolveAppUrl()`
+  (`lib/shared/platform/web_helpers_web.dart:28`) builds the redirect against the deployed
+  `<base href>` instead, and `GoRouter(initialLocation: getInitialLocation())` seeds the router
+  from the address bar rather than a hardcoded `'/'`, so the callback route exists before the
+  token is read. Verified against a served release build: 404 shim → `index.html` restore →
+  `[SSO] callback token=YES` → token login.
+
+### Fixed
+- **The release web build never mounted.** `await SentryFlutter.init(…)` before `runApp` never
+  completed with an empty DSN, so the Pages deployment sat on the startup screen forever: no
+  route, no SSO callback, no console output. Debug builds complete, which is why `flutter run`
+  and CI both looked healthy. Startup no longer waits on crash reporting — Sentry is skipped
+  entirely when no `SENTRY_DSN` is configured and otherwise initialized beside the UI. (Passing
+  `runApp` through Sentry's `appRunner:` is also wrong and was removed: it runs the widget tree
+  in Sentry's zone while the binding lives in the root one.)
+
+### Changed
+- **The Pages artifact is self-contained.** `--no-web-resources-cdn` vendors
+  canvaskit/skwasm instead of fetching them from `www.gstatic.com` at runtime, and a new
+  "Verify web artifact" step fails the deploy when `build/web/pkg/` came out empty or
+  `flutter_bootstrap.js` did not switch to the local renderer
+  (`"useLocalCanvasKit":true` — the gstatic URL stays in the file as a literal either way).
+
+
 ## [1.11.0] - 2026-12-02
 
 ### Added
@@ -577,7 +626,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Age gate and GDPR-compliant privacy controls.
   - 77-language UI localization.
 
-[Unreleased]: https://github.com/floffel/substitution/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/floffel/substitution/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/floffel/substitution/compare/v1.11.0...v1.12.0
+[1.11.0]: https://github.com/floffel/substitution/compare/v1.10.4...v1.11.0
 [1.8.0]: https://github.com/floffel/substitution/compare/v1.7.3...v1.8.0
 [1.7.3]: https://github.com/floffel/substitution/compare/v1.7.2...v1.7.3
 [1.7.2]: https://github.com/floffel/substitution/compare/v1.7.1...v1.7.2
