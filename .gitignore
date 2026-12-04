@@ -58,3 +58,5 @@ coverage/
 
 # Sisyphus AI orchestrator working files
 .sisyphus/
+# Vendored vodozemac wasm bindings (web/pkg/) — fetched by scripts/fetch_vodozemac_web.sh
+web/pkg/

@@ -58,6 +58,9 @@ dependencies:
   vsc_quill_delta_to_html: ^1.0.5
   logging: ^1.3.0
   flutter_vodozemac: ^0.10.0
+  # Direct dependency: the web build needs the wasm bindings this version ships, and
+  # CryptoBackend reads its initialization state. Keep in lockstep with flutter_vodozemac.
+  vodozemac: ^0.10.0
   emoji_picker_flutter: ^4.5.4
   dismissible_page: ^2.1.1
   google_fonts: ^9.0.0

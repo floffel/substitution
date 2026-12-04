@@ -368,6 +368,15 @@ run_web_tests() {
     validate_flutter || return 1
     validate_chrome  || return 1
 
+    # The matrix SDK only builds its Encryption object while the vodozemac wasm bindings are
+    # present, so web tests need them exactly like the release build does.
+    if [[ ! -f "$PROJECT_ROOT/web/pkg/vodozemac_bindings_dart_bg.wasm" ]]; then
+        log_info "Vendoring vodozemac web bindings (required for E2EE)"
+        if ! "$PROJECT_ROOT/scripts/fetch_vodozemac_web.sh"; then
+            log_warn "Could not vendor vodozemac web bindings — encrypted rooms will fail"
+        fi
+    fi
+
     mkdir -p "$RESULTS_DIR"
 
     local overall_exit=0
