@@ -113,7 +113,9 @@ class _LoginPageState extends State<LoginPage> {
 
     String redirectUrl;
     if (kIsWeb) {
-      redirectUrl = '${getWindowLocationOrigin()}/login-callback';
+      // Must carry the deployed base path: on a project page an origin-root callback 404s
+      // outside the app and the loginToken never reaches /login-callback.
+      redirectUrl = resolveAppUrl('login-callback');
     } else {
       redirectUrl = 'substitution://login-callback';
     }

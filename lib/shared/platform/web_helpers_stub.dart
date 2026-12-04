@@ -16,6 +16,15 @@ String getWindowLocationOrigin() {
   );
 }
 
+/// Resolves a path against the deployed base path. Not supported on native, where SSO
+/// redirects through a custom scheme instead.
+String resolveAppUrl(String relative) {
+  throw UnsupportedError('resolveAppUrl is not supported on native platforms');
+}
+
+/// Native platforms start at the app root; deep links arrive later through `app_links`.
+String getInitialLocation() => '/';
+
 /// Navigates the current window to the given URL. Not supported on native.
 void windowLocationAssign(String url) {
   throw UnsupportedError(

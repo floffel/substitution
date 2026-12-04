@@ -30,6 +30,7 @@ import '/shared/services/matrix_server_capabilities.dart';
 import '/shared/services/theme_service.dart';
 import '/shared/services/connectivity_service.dart';
 import '/shared/services/loading_service.dart';
+import '/shared/services/crypto_backend.dart';
 import '/shared/services/substitution_service.dart';
 import '/shared/theme/app_theme.dart';
 
@@ -40,6 +41,7 @@ import '/shared/utils/routing_utils.dart';
 import '/shared/services/notification_service.dart';
 import '/shared/services/background_sync_service.dart';
 import '/shared/widgets/startup_loading_screen.dart';
+import '/shared/platform/web_helpers.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -217,7 +219,11 @@ void main() async {
   GoRouter router = GoRouter(
     debugLogDiagnostics: kDebugMode,
     navigatorKey: rootNavigatorKey,
-    initialLocation: '/',
+    // Web arrives here with the deep link already in the address bar — an SSO callback
+    // returns to /login-callback?loginToken=… before the first frame is ever drawn. A
+    // statically hosted build reports an empty default route name, so pinning '/' here used
+    // to discard that URL and land on the feed instead. Native keeps '/'.
+    initialLocation: getInitialLocation(),
     routes: [
       GoRoute(path: '/age-gate', builder: (_, _) => const AgeGatePage()),
       GoRoute(
@@ -630,6 +636,11 @@ void main() async {
 
   // await Hive.initFlutter();
 
+  // The matrix SDK only builds its Encryption object while vodozemac reports itself as
+  // initialized, so the crypto backend has to be loaded before Client.init() below —
+  // otherwise every room the user joins looks permanently undecryptable.
+  await CryptoBackend.ensureReady();
+
   // Initialize the Matrix SDK database
   late final MatrixSdkDatabase matrixDatabase;
 
@@ -677,6 +688,8 @@ void main() async {
             ? NativeImplementations.dummy
             : NativeImplementationsIsolate(
               compute,
+              // Every isolate loads the native library for itself, so this stays even though
+              // the main isolate is already initialized by CryptoBackend.ensureReady().
               vodozemacInit: flutter_vodozemac.init,
             ),
     supportedLoginTypes: {
@@ -781,123 +794,127 @@ void main() async {
     });
   }
 
-  // Initialize Sentry for crash reporting (self-hosted DSN can be configured).
-  // In integration tests, skip Sentry to avoid noise.
-  if (!AppConstants.isIntegrationTest) {
-    await SentryFlutter.init(
-      (options) {
-        // Set your DSN here or via --dart-define=SENTRY_DSN=...
-        options.dsn = const String.fromEnvironment(
-          'SENTRY_DSN',
-          defaultValue: '',
-        );
+  // Crash reporting must never gate startup.
+  //
+  // Two failure modes were paid for in the same place. Handing `runApp` to Sentry's
+  // `appRunner:` ran the widget tree in Sentry's zone while the binding lives in the root one
+  // (the "Zone mismatch" error). Worse, awaiting `SentryFlutter.init` blocked forever in the
+  // release web build with an empty DSN, so nothing was ever mounted: the Pages deployment sat
+  // on the startup screen with no route, no SSO callback and no console output.
+  //
+  // So: nothing to report to when no DSN is configured, and where one is, init runs beside the
+  // UI rather than in front of it.
+  const sentryDsn = String.fromEnvironment(
+    'SENTRY_DSN', // or via --dart-define=SENTRY_DSN=...
+    defaultValue: '',
+  );
+  if (!AppConstants.isIntegrationTest && sentryDsn.isNotEmpty) {
+    unawaited(
+      SentryFlutter.init((options) {
+        options.dsn = sentryDsn;
         options.tracesSampleRate = 0.1;
         // options.profilesSampleRate = 0.1; // experimental, enable when stable
         options.sendDefaultPii = false; // do not send user identifiers
-        // Sentry 9.x disables itself when DSN is empty string; null throws.
-      },
-      appRunner:
-          () => runApp(
-            EasyLocalization(
-              supportedLocales: const [
-                Locale('en', 'US'),
-                Locale('de', 'DE'),
-                Locale('fr', 'FR'),
-                Locale('af'),
-                Locale('am'),
-                Locale('ar'),
-                Locale('az', 'AZ'),
-                Locale('be'),
-                Locale('bg'),
-                Locale('bn', 'BD'),
-                Locale('ca'),
-                Locale('cs', 'CZ'),
-                Locale('da', 'DK'),
-                Locale('el', 'GR'),
-                Locale('en', 'AU'),
-                Locale('en', 'GB'),
-                Locale('en', 'IN'),
-                Locale('es', '419'),
-                Locale('es', 'ES'),
-                Locale('et'),
-                Locale('eu', 'ES'),
-                Locale('fa'),
-                Locale('fi', 'FI'),
-                Locale('fil'),
-                Locale('fr', 'CA'),
-                Locale('gl', 'ES'),
-                Locale('gu'),
-                Locale('he', 'IL'),
-                Locale('hi', 'IN'),
-                Locale('hr'),
-                Locale('hu', 'HU'),
-                Locale('hy', 'AM'),
-                Locale('id'),
-                Locale('is', 'IS'),
-                Locale('it', 'IT'),
-                Locale('ja', 'JP'),
-                Locale('ka', 'GE'),
-                Locale('kk'),
-                Locale('km', 'KH'),
-                Locale('kn', 'IN'),
-                Locale('ko', 'KR'),
-                Locale('ky', 'KG'),
-                Locale('lo', 'LA'),
-                Locale('lt'),
-                Locale('lv'),
-                Locale('ml', 'IN'),
-                Locale('mn', 'MN'),
-                Locale('mr', 'IN'),
-                Locale('ms'),
-                Locale('my', 'MM'),
-                Locale('ne', 'NP'),
-                Locale('nl', 'NL'),
-                Locale('no', 'NO'),
-                Locale('pa'),
-                Locale('pl', 'PL'),
-                Locale('pt', 'BR'),
-                Locale('pt', 'PT'),
-                Locale('rm'),
-                Locale('ro'),
-                Locale('ru', 'RU'),
-                Locale('si', 'LK'),
-                Locale('sk'),
-                Locale('sl'),
-                Locale('sr'),
-                Locale('sv', 'SE'),
-                Locale('sw'),
-                Locale('ta', 'IN'),
-                Locale('te', 'IN'),
-                Locale('th'),
-                Locale('tr', 'TR'),
-                Locale('uk'),
-                Locale('ur'),
-                Locale('vi'),
-                Locale('zh', 'CN'),
-                Locale('zh', 'HK'),
-                Locale('zh', 'TW'),
-                Locale('zu'),
-              ],
-              path: 'assets/translations',
-              fallbackLocale: const Locale('en', 'US'),
-              // Render English instead of a raw dot-path for keys that the
-              // 70+ community translations have not caught up with yet.
-              useFallbackTranslations: true,
-              child: SubstitutionApp(client: client, router: router),
-            ),
-          ),
-    );
-  } else {
-    // Integration test path — no Sentry wrapper
-    runApp(
-      EasyLocalization(
-        supportedLocales: const [Locale('en', 'US')],
-        path: 'assets/translations',
-        fallbackLocale: const Locale('en', 'US'),
-        child: SubstitutionApp(client: client, router: router),
-      ),
+      }).catchError((Object error, StackTrace stackTrace) {
+        debugPrint(
+          '[boot] Sentry init failed; continuing without crash reporting: $error',
+        );
+      }),
     );
   }
+
+  runApp(
+    EasyLocalization(
+      // Integration tests stay on English so assertions match the source strings.
+      supportedLocales: AppConstants.isIntegrationTest
+          ? const [Locale('en', 'US')]
+          : const [
+            Locale('en', 'US'),
+            Locale('de', 'DE'),
+            Locale('fr', 'FR'),
+            Locale('af'),
+            Locale('am'),
+            Locale('ar'),
+            Locale('az', 'AZ'),
+            Locale('be'),
+            Locale('bg'),
+            Locale('bn', 'BD'),
+            Locale('ca'),
+            Locale('cs', 'CZ'),
+            Locale('da', 'DK'),
+            Locale('el', 'GR'),
+            Locale('en', 'AU'),
+            Locale('en', 'GB'),
+            Locale('en', 'IN'),
+            Locale('es', '419'),
+            Locale('es', 'ES'),
+            Locale('et'),
+            Locale('eu', 'ES'),
+            Locale('fa'),
+            Locale('fi', 'FI'),
+            Locale('fil'),
+            Locale('fr', 'CA'),
+            Locale('gl', 'ES'),
+            Locale('gu'),
+            Locale('he', 'IL'),
+            Locale('hi', 'IN'),
+            Locale('hr'),
+            Locale('hu', 'HU'),
+            Locale('hy', 'AM'),
+            Locale('id'),
+            Locale('is', 'IS'),
+            Locale('it', 'IT'),
+            Locale('ja', 'JP'),
+            Locale('ka', 'GE'),
+            Locale('kk'),
+            Locale('km', 'KH'),
+            Locale('kn', 'IN'),
+            Locale('ko', 'KR'),
+            Locale('ky', 'KG'),
+            Locale('lo', 'LA'),
+            Locale('lt'),
+            Locale('lv'),
+            Locale('ml', 'IN'),
+            Locale('mn', 'MN'),
+            Locale('mr', 'IN'),
+            Locale('ms'),
+            Locale('my', 'MM'),
+            Locale('ne', 'NP'),
+            Locale('nl', 'NL'),
+            Locale('no', 'NO'),
+            Locale('pa'),
+            Locale('pl', 'PL'),
+            Locale('pt', 'BR'),
+            Locale('pt', 'PT'),
+            Locale('rm'),
+            Locale('ro'),
+            Locale('ru', 'RU'),
+            Locale('si', 'LK'),
+            Locale('sk'),
+            Locale('sl'),
+            Locale('sr'),
+            Locale('sv', 'SE'),
+            Locale('sw'),
+            Locale('ta', 'IN'),
+            Locale('te', 'IN'),
+            Locale('th'),
+            Locale('tr', 'TR'),
+            Locale('uk'),
+            Locale('ur'),
+            Locale('vi'),
+            Locale('zh', 'CN'),
+            Locale('zh', 'HK'),
+            Locale('zh', 'TW'),
+            Locale('zu'),
+          ],
+      path: 'assets/translations',
+      fallbackLocale: const Locale('en', 'US'),
+      // Render English instead of a raw dot-path for keys that the
+      // 70+ community translations have not caught up with yet.
+      useFallbackTranslations: true,
+      child: SubstitutionApp(client: client, router: router),
+    ),
+  );
 }
 
 class SubstitutionApp extends StatefulWidget {

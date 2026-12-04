@@ -1436,8 +1436,29 @@ jobs:
           flutter config --enable-web
           flutter pub get
 
+      - name: 'Vendor vodozemac web bindings'
+        # Without web/pkg/ the Pages build silently ships without end-to-end encryption.
+        run: scripts/fetch_vodozemac_web.sh
+
       - name: 'Build web release (WASM with JS fallback)'
-        run: flutter build web --wasm --base-href /substitution/ --release --no-pub
+        # --no-web-resources-cdn vendors canvaskit/skwasm into the artifact instead of pulling
+        # them from gstatic at runtime, so the Pages build is self-contained.
+        run: flutter build web --wasm --base-href /substitution/ --release --no-web-resources-cdn --no-pub
+
+      - name: 'Verify web artifact'
+        run: |
+          for file in vodozemac_bindings_dart.js vodozemac_bindings_dart_bg.wasm; do
+            if [ ! -f "build/web/pkg/$file" ]; then
+              echo "::error::build/web/pkg/$file is missing — the Pages build would ship without E2EE"
+              exit 1
+            fi
+          done
+          # The gstatic URL stays in bootstrap.js as a literal; useLocalCanvasKit is what
+          # decides whether it is ever requested.
+          if ! grep -q '"useLocalCanvasKit":true' build/web/flutter_bootstrap.js; then
+            echo "::error::flutter_bootstrap.js does not vendor the renderer — drop --no-web-resources-cdn?"
+            exit 1
+          fi
 
       - name: 'Copy 404.html for SPA routing'
         run: cp web/404.html build/web/404.html
