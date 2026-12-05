@@ -175,7 +175,7 @@ class RoomFormController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final room = _client.getRoomById(roomId);
+      final room = _client.getRoomById(RoomId(roomId));
       if (room == null) {
         _loadError = 'settings.room_form.room_not_found';
         _isLoadingRoom = false;
@@ -349,9 +349,9 @@ class RoomFormController extends ChangeNotifier {
       initialState: initialState.isNotEmpty ? initialState : null,
     );
 
-    final room = _client.getRoomById(roomId);
+    final room = _client.getRoomById(RoomId(roomId));
     if (room == null || room.membership != Membership.join) {
-      await _client.waitForRoomInSync(roomId, join: true);
+      await _client.waitForRoomInSync(RoomId(roomId), join: true);
     }
 
     // Upload avatar (non-fatal if it fails — room was already created).
@@ -362,7 +362,7 @@ class RoomFormController extends ChangeNotifier {
           bytes: bytes,
           name: _pickedAvatarFile!.name,
         );
-        final createdRoom = _client.getRoomById(roomId);
+        final createdRoom = _client.getRoomById(RoomId(roomId));
         if (createdRoom != null) {
           await createdRoom.setAvatar(matrixFile);
         }

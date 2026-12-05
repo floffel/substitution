@@ -104,7 +104,7 @@ class RoomSelectPageState extends State<RoomSelectPage> with MatrixEssentials {
     List<SubstitutionRoom> ret = [];
 
     for (String roomId in await client.getJoinedRooms()) {
-      Room? r = client.getRoomById(roomId);
+      Room? r = client.getRoomById(RoomId(roomId));
       if (r == null) continue;
 
       if (!substitutionService.isSubstitutionRoom(roomId)) continue;

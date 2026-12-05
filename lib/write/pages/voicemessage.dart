@@ -1,6 +1,7 @@
 import '/write/widgets/room_header.dart';
 import '/write/widgets/reply_preview.dart';
 import '/write/widgets/send_progress_dialog.dart';
+import '/shared/utils/matrix_identifiers.dart';
 
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
@@ -24,7 +25,7 @@ class VoiceMessageWrite extends StatefulWidget {
 
 class VoiceMessageWriteState extends State<VoiceMessageWrite> {
   Client get client => Provider.of<Client>(context, listen: false);
-  Room? get room => client.getRoomById(widget.roomId);
+  Room? get room => client.getRoomById(RoomId(widget.roomId));
   Future<Event?> get event async =>
       widget.eventId == null || room == null
           ? null
@@ -176,7 +177,7 @@ class VoiceMessageWriteState extends State<VoiceMessageWrite> {
 
         ret = await room!.sendFileEvent(
           audioFile,
-          threadRootEventId: eventThreadId,
+          threadRootEventId: eventIdOrNull(eventThreadId),
           inReplyTo: currentEvent,
           extraContent: {
             'org.matrix.msc1767.audio': {

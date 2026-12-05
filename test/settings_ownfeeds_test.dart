@@ -19,7 +19,7 @@ void main() {
     final mockClient = MockClient();
 
     when(() => mockClient.isLogged()).thenReturn(true);
-    when(() => mockClient.userID).thenReturn('@user:matrix.org');
+    when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
     when(() => mockClient.getJoinedRooms()).thenAnswer((_) async => []);
 
     await tester.pumpWidget(

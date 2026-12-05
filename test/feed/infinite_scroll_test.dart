@@ -48,7 +48,7 @@ void main() {
     setUp(() {
       mockClient = MockClient();
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(() => mockClient.getJoinedRooms()).thenAnswer((_) async => []);
       // `Client.rooms` is non-nullable in the SDK; mocktail returns null for
       // unstubbed getters, which crashes under DDC (web) strict casts.

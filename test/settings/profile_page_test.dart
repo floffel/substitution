@@ -24,7 +24,7 @@ void main() {
     final mockProfile = MockProfile();
 
     when(() => mockClient.isLogged()).thenReturn(true);
-    when(() => mockClient.userID).thenReturn('@test:example.com');
+    when(() => mockClient.userID).thenReturn(UserId('@test:example.com'));
     when(
       () => mockClient.getProfileFromUserId(any()),
     ).thenAnswer((_) async => mockProfile);
@@ -55,7 +55,7 @@ void main() {
     final mockProfile = MockProfile();
 
     when(() => mockClient.isLogged()).thenReturn(true);
-    when(() => mockClient.userID).thenReturn('@test:example.com');
+    when(() => mockClient.userID).thenReturn(UserId('@test:example.com'));
     when(
       () => mockClient.getProfileFromUserId(any()),
     ).thenAnswer((_) async => mockProfile);
@@ -87,7 +87,7 @@ void main() {
     final mockProfile = MockProfile();
 
     when(() => mockClient.isLogged()).thenReturn(true);
-    when(() => mockClient.userID).thenReturn('@test:example.com');
+    when(() => mockClient.userID).thenReturn(UserId('@test:example.com'));
     when(
       () => mockClient.getProfileFromUserId(any()),
     ).thenAnswer((_) async => mockProfile);
@@ -119,7 +119,7 @@ void main() {
     final mockProfile = MockProfile();
 
     when(() => mockClient.isLogged()).thenReturn(true);
-    when(() => mockClient.userID).thenReturn('@test:example.com');
+    when(() => mockClient.userID).thenReturn(UserId('@test:example.com'));
     when(
       () => mockClient.getProfileFromUserId(any()),
     ).thenAnswer((_) async => mockProfile);
@@ -150,7 +150,7 @@ void main() {
     final mockProfile = MockProfile();
 
     when(() => mockClient.isLogged()).thenReturn(true);
-    when(() => mockClient.userID).thenReturn('@test:example.com');
+    when(() => mockClient.userID).thenReturn(UserId('@test:example.com'));
     when(
       () => mockClient.getProfileFromUserId(any()),
     ).thenAnswer((_) async => mockProfile);
@@ -180,7 +180,7 @@ void main() {
     final mockProfile = MockProfile();
 
     when(() => mockClient.isLogged()).thenReturn(true);
-    when(() => mockClient.userID).thenReturn('@test:example.com');
+    when(() => mockClient.userID).thenReturn(UserId('@test:example.com'));
     when(
       () => mockClient.getProfileFromUserId(any()),
     ).thenAnswer((_) async => mockProfile);
@@ -209,7 +209,7 @@ void main() {
     final mockProfile = MockProfile();
 
     when(() => mockClient.isLogged()).thenReturn(true);
-    when(() => mockClient.userID).thenReturn('@test:example.com');
+    when(() => mockClient.userID).thenReturn(UserId('@test:example.com'));
     when(
       () => mockClient.getProfileFromUserId(any()),
     ).thenAnswer((_) async => mockProfile);
@@ -238,7 +238,7 @@ void main() {
     final mockProfile = MockProfile();
 
     when(() => mockClient.isLogged()).thenReturn(true);
-    when(() => mockClient.userID).thenReturn('@test:example.com');
+    when(() => mockClient.userID).thenReturn(UserId('@test:example.com'));
     when(
       () => mockClient.getProfileFromUserId(any()),
     ).thenAnswer((_) async => mockProfile);

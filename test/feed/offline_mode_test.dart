@@ -23,9 +23,9 @@ void main() {
       mockRoom = MockRoom();
 
       when(() => mockEvent.body).thenReturn('Test message');
-      when(() => mockEvent.senderId).thenReturn('@testuser:matrix.org');
+      when(() => mockEvent.senderId).thenReturn(UserId('@testuser:matrix.org'));
       when(() => mockEvent.room).thenReturn(mockRoom);
-      when(() => mockRoom.id).thenReturn('!room1:matrix.org');
+      when(() => mockRoom.id).thenReturn(RoomId('!room1:matrix.org'));
       when(() => mockRoom.name).thenReturn('Test Room');
     });
 

@@ -172,7 +172,7 @@ void main() {
           ),
         ],
       );
-      final senderRoom = sender!.getRoomById(roomId)!;
+      final senderRoom = sender!.getRoomById(RoomId(roomId))!;
 
       final encrypted = await pollAsync(
         () async => senderRoom.encrypted ? true : null,
@@ -184,7 +184,7 @@ void main() {
       );
 
       final receiverRoom = await pollAsync(() async {
-        final room = receiver!.getRoomById(roomId);
+        final room = receiver!.getRoomById(RoomId(roomId));
         if (room == null) return null;
         if (room.membership != Membership.join) await room.join();
         return room.membership == Membership.join ? room : null;

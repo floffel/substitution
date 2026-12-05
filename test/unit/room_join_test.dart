@@ -53,7 +53,7 @@ void main() {
         ),
       ).thenAnswer((_) async {});
 
-      when(() => mockClient.userID).thenReturn(userId);
+      when(() => mockClient.userID).thenReturn(UserId(userId));
 
       // Simulate joining and setting account data
       await mockClient.joinRoom(roomId, via: ['matrix.org']);
@@ -78,7 +78,7 @@ void main() {
         () => mockClient.getAccountDataPerRoom(userId, roomId, 'substitution'),
       ).thenAnswer((_) async => {'joined': true});
 
-      when(() => mockClient.userID).thenReturn(userId);
+      when(() => mockClient.userID).thenReturn(UserId(userId));
 
       // Check if room is in substitution
       final accountData = await mockClient.getAccountDataPerRoom(

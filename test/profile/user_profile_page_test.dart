@@ -27,27 +27,27 @@ void main() {
       when(() => mockProfile.avatarUrl).thenReturn(null);
 
       // Setup rooms
-      when(() => mockRooms[0].id).thenReturn('!room1:matrix.org');
+      when(() => mockRooms[0].id).thenReturn(RoomId('!room1:matrix.org'));
       when(() => mockRooms[0].name).thenReturn('Room 1');
       when(
-        () => mockRooms[0].getPowerLevelByUserId('@testuser:matrix.org'),
+        () => mockRooms[0].getPowerLevelByUserId(UserId('@testuser:matrix.org')),
       ).thenReturn(PowerLevel(60));
 
-      when(() => mockRooms[1].id).thenReturn('!room2:matrix.org');
+      when(() => mockRooms[1].id).thenReturn(RoomId('!room2:matrix.org'));
       when(() => mockRooms[1].name).thenReturn('Room 2');
       when(
-        () => mockRooms[1].getPowerLevelByUserId('@testuser:matrix.org'),
+        () => mockRooms[1].getPowerLevelByUserId(UserId('@testuser:matrix.org')),
       ).thenReturn(PowerLevel(50));
 
       // Setup client
       when(
-        () => mockClient.getProfileFromUserId('@testuser:matrix.org'),
+        () => mockClient.getProfileFromUserId(UserId('@testuser:matrix.org')),
       ).thenAnswer((_) async => mockProfile);
       when(
-        () => mockClient.getRoomById('!room1:matrix.org'),
+        () => mockClient.getRoomById(RoomId('!room1:matrix.org')),
       ).thenReturn(mockRooms[0]);
       when(
-        () => mockClient.getRoomById('!room2:matrix.org'),
+        () => mockClient.getRoomById(RoomId('!room2:matrix.org')),
       ).thenReturn(mockRooms[1]);
     });
 
@@ -60,7 +60,7 @@ void main() {
             body: Provider<Client>.value(
               value: mockClient,
               child: FutureBuilder<Profile>(
-                future: mockClient.getProfileFromUserId('@testuser:matrix.org'),
+                future: mockClient.getProfileFromUserId(UserId('@testuser:matrix.org')),
                 builder: (context, snapshot) {
                   if (!snapshot.hasData) {
                     return const CircularProgressIndicator();
@@ -131,7 +131,7 @@ void main() {
             body: Provider<Client>.value(
               value: mockClient,
               child: FutureBuilder<Profile>(
-                future: mockClient.getProfileFromUserId('@testuser:matrix.org'),
+                future: mockClient.getProfileFromUserId(UserId('@testuser:matrix.org')),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const CircularProgressIndicator();
@@ -162,7 +162,7 @@ void main() {
       final completer = Completer<Profile>();
 
       when(
-        () => mockClient.getProfileFromUserId('@invalid:matrix.org'),
+        () => mockClient.getProfileFromUserId(UserId('@invalid:matrix.org')),
       ).thenAnswer((_) => completer.future);
 
       await tester.pumpWidget(
@@ -171,7 +171,7 @@ void main() {
             body: Provider<Client>.value(
               value: mockClient,
               child: FutureBuilder<Profile>(
-                future: mockClient.getProfileFromUserId('@invalid:matrix.org'),
+                future: mockClient.getProfileFromUserId(UserId('@invalid:matrix.org')),
                 builder: (context, snapshot) {
                   if (snapshot.hasError) {
                     return const Text('User not found');

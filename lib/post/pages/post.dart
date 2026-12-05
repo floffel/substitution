@@ -2,6 +2,7 @@ import '/post/interfaces/i_event.dart';
 import '/post/widgets/post.dart';
 import '/post/widgets/comment.dart';
 import '/shared/services/loading_service.dart';
+import '/shared/utils/matrix_identifiers.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -138,7 +139,7 @@ class PostPageState extends State<PostPage> {
           'formatted_body': html,
           'msgtype': MessageTypes.Text,
         },
-        threadRootEventId: threadRootEventId,
+        threadRootEventId: eventIdOrNull(threadRootEventId),
         inReplyTo: replyToEvent,
       );
 

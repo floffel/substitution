@@ -50,7 +50,7 @@ void main() {
 
       when(() => mockClient.getRoomById(any())).thenReturn(null);
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
 
       await tester.pumpWidget(buildTestApp(mockClient: mockClient));
       await tester.pump(const Duration(milliseconds: 500));
@@ -68,7 +68,7 @@ void main() {
 
       when(() => mockClient.getRoomById(any())).thenReturn(null);
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
 
       await tester.pumpWidget(buildTestApp(mockClient: mockClient));
       await tester.pump(const Duration(milliseconds: 500));
@@ -86,7 +86,7 @@ void main() {
 
         when(() => mockClient.getRoomById(any())).thenReturn(mockRoom);
         when(() => mockClient.isLogged()).thenReturn(true);
-        when(() => mockClient.userID).thenReturn('@user:matrix.org');
+        when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
         when(
           () => mockClient.createRoom(
             isDirect: any(named: 'isDirect'),
@@ -106,7 +106,7 @@ void main() {
           () => mockClient.setAccountDataPerRoom(any(), any(), any(), any()),
         ).thenAnswer((_) async => {});
         when(() => mockRoom.membership).thenReturn(Membership.join);
-        when(() => mockRoom.setAvatar(any())).thenAnswer((_) async => '');
+        when(() => mockRoom.setAvatar(any())).thenAnswer((_) async => EventId(''));
 
         await tester.pumpWidget(buildTestApp(mockClient: mockClient));
         await tester.pump(const Duration(milliseconds: 500));
@@ -135,7 +135,7 @@ void main() {
 
       when(() => mockClient.getRoomById(any())).thenReturn(mockRoom);
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(
         () => mockClient.createRoom(
           isDirect: any(named: 'isDirect'),
@@ -155,7 +155,7 @@ void main() {
         () => mockClient.setAccountDataPerRoom(any(), any(), any(), any()),
       ).thenAnswer((_) async => {});
       when(() => mockRoom.membership).thenReturn(Membership.join);
-      when(() => mockRoom.setAvatar(any())).thenAnswer((_) async => '');
+      when(() => mockRoom.setAvatar(any())).thenAnswer((_) async => EventId(''));
 
       await tester.pumpWidget(buildTestApp(mockClient: mockClient));
       await tester.pump(const Duration(milliseconds: 500));
@@ -171,7 +171,7 @@ void main() {
 
         when(() => mockClient.getRoomById(any())).thenReturn(null);
         when(() => mockClient.isLogged()).thenReturn(true);
-        when(() => mockClient.userID).thenReturn('@user:matrix.org');
+        when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
 
         await tester.pumpWidget(buildTestApp(mockClient: mockClient));
         await tester.pump(const Duration(milliseconds: 500));
@@ -188,7 +188,7 @@ void main() {
 
       when(() => mockClient.getRoomById(any())).thenReturn(null);
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(
         () => mockClient.createRoom(
           isDirect: any(named: 'isDirect'),
@@ -217,7 +217,7 @@ void main() {
 
       when(() => mockClient.getRoomById(any())).thenReturn(mockRoom);
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(
         () => mockClient.createRoom(
           isDirect: any(named: 'isDirect'),
@@ -237,7 +237,7 @@ void main() {
         () => mockClient.setAccountDataPerRoom(any(), any(), any(), any()),
       ).thenAnswer((_) async => {});
       when(() => mockRoom.membership).thenReturn(Membership.join);
-      when(() => mockRoom.setAvatar(any())).thenAnswer((_) async => '');
+      when(() => mockRoom.setAvatar(any())).thenAnswer((_) async => EventId(''));
 
       await tester.pumpWidget(buildTestApp(mockClient: mockClient));
       await tester.pump(const Duration(milliseconds: 500));

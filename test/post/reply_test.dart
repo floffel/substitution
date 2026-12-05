@@ -49,7 +49,7 @@ void main() {
       // Arrange
       when(
         () => mockRoom.sendReaction(any(), any()),
-      ).thenAnswer((_) async => 'reaction_id');
+      ).thenAnswer((_) async => EventId('reaction_id'));
 
       await pumpApp(
         tester,
@@ -70,7 +70,7 @@ void main() {
       // Arrange
       when(
         () => mockRoom.sendReaction(any(), any()),
-      ).thenAnswer((_) async => 'reaction_id');
+      ).thenAnswer((_) async => EventId('reaction_id'));
 
       await pumpApp(
         tester,
@@ -92,7 +92,7 @@ void main() {
       // Arrange
       when(
         () => mockRoom.sendReaction(any(), any()),
-      ).thenAnswer((_) async => 'reaction_id');
+      ).thenAnswer((_) async => EventId('reaction_id'));
 
       await pumpApp(
         tester,
@@ -111,7 +111,7 @@ void main() {
       // Arrange
       when(
         () => mockRoom.sendReaction(any(), any()),
-      ).thenAnswer((_) async => 'reaction_id');
+      ).thenAnswer((_) async => EventId('reaction_id'));
 
       await pumpApp(
         tester,

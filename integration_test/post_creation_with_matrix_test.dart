@@ -99,7 +99,7 @@ void main() {
         debugPrint('POST_CREATION: Waiting for room to sync...');
         await fastWait(
           $.tester,
-          () => client.getRoomById(roomId) != null,
+          () => client.getRoomById(RoomId(roomId)) != null,
           timeout: const Duration(seconds: 120),
         );
         debugPrint('POST_CREATION: Room synced in SDK.');

@@ -146,7 +146,7 @@ void main() {
         // Ensure test_photos is NOT joined
         final rooms = await client.getJoinedRooms();
         final photoRoomId = rooms.firstWhere(
-          (id) => client.getRoomById(id)?.name == 'test_photos',
+          (id) => client.getRoomById(RoomId(id))?.name == 'test_photos',
           orElse: () => '',
         );
 
@@ -159,7 +159,7 @@ void main() {
           await fastWait(
             $.tester,
             () =>
-                client.getRoomById(photoRoomId)?.membership != Membership.join,
+                client.getRoomById(RoomId(photoRoomId))?.membership != Membership.join,
           );
         }
 

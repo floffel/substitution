@@ -12,7 +12,7 @@ class MockDeviceKeys extends Mock implements DeviceKeys {
   bool _blocked = false;
 
   @override
-  String get deviceId => _deviceId;
+  DeviceId get deviceId => DeviceId(_deviceId);
 
   @override
   String? get deviceDisplayName => _deviceDisplayName;
@@ -37,7 +37,7 @@ void main() {
       final mockDeviceList = <String, DeviceKeysList>{};
 
       when(() => mockClient.userDeviceKeys).thenReturn(mockDeviceList);
-      when(() => mockClient.userID).thenReturn('@user:example.com');
+      when(() => mockClient.userID).thenReturn(UserId('@user:example.com'));
 
       // Act
       final devices = mockClient.userDeviceKeys;

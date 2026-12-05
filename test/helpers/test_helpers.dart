@@ -86,9 +86,9 @@ MockRoom createMockRoom({
 }) {
   final mockRoom = MockRoom();
 
-  when(() => mockRoom.id).thenReturn(id);
+  when(() => mockRoom.id).thenReturn(RoomId(id));
   when(() => mockRoom.name).thenReturn(name);
-  when(() => mockRoom.canonicalAlias).thenReturn('#$name:matrix.org');
+  when(() => mockRoom.canonicalAlias).thenReturn(RoomAlias('#$name:matrix.org'));
   when(() => mockRoom.avatar).thenReturn(avatar);
   when(() => mockRoom.ownPowerLevel).thenReturn(PowerLevel(powerLevel));
 
@@ -111,7 +111,7 @@ MockEvent createMockEvent({
   when(() => mockEvent.room).thenReturn(room);
   when(() => mockEvent.senderFromMemoryOrFallback).thenReturn(sender);
   when(() => mockEvent.messageType).thenReturn(MessageTypes.Text);
-  when(() => mockEvent.eventId).thenReturn(r'$event123');
+  when(() => mockEvent.eventId).thenReturn(EventId(r'$event123'));
   when(() => mockEvent.roomId).thenReturn(room.id);
   when(() => mockEvent.originServerTs).thenReturn(DateTime.now());
   when(() => mockEvent.originalSource).thenReturn(null);
@@ -123,7 +123,7 @@ MockEvent createMockEvent({
 MockUser createMockUser({required String id, required String displayName}) {
   final mockUser = MockUser();
 
-  when(() => mockUser.id).thenReturn(id);
+  when(() => mockUser.id).thenReturn(UserId(id));
   when(() => mockUser.displayName).thenReturn(displayName);
   when(() => mockUser.avatarUrl).thenReturn(null);
 

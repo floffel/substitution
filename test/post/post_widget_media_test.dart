@@ -37,19 +37,19 @@ void main() {
       mockUser = MockUser();
 
       // Setup client
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(() => mockClient.isLogged()).thenReturn(true);
 
       // Setup room
-      when(() => mockRoom.id).thenReturn('!room:matrix.org');
+      when(() => mockRoom.id).thenReturn(RoomId('!room:matrix.org'));
       when(() => mockRoom.name).thenReturn('Test Room');
-      when(() => mockRoom.canonicalAlias).thenReturn('#testroom:matrix.org');
+      when(() => mockRoom.canonicalAlias).thenReturn(RoomAlias('#testroom:matrix.org'));
       when(
-        () => mockRoom.getPowerLevelByUserId('@user:matrix.org'),
+        () => mockRoom.getPowerLevelByUserId(UserId('@user:matrix.org')),
       ).thenReturn(PowerLevel(100));
 
       // Setup user
-      when(() => mockUser.id).thenReturn('@user:matrix.org');
+      when(() => mockUser.id).thenReturn(UserId('@user:matrix.org'));
       when(() => mockUser.displayName).thenReturn('Test User');
 
       // Setup image event
@@ -61,7 +61,7 @@ void main() {
         () => mockImageEvent.senderFromMemoryOrFallback,
       ).thenReturn(mockUser);
       when(() => mockImageEvent.originServerTs).thenReturn(DateTime.now());
-      when(() => mockImageEvent.eventId).thenReturn(r'$image123');
+      when(() => mockImageEvent.eventId).thenReturn(EventId(r'$image123'));
 
       // Setup video event
       when(() => mockVideoEvent.type).thenReturn('m.room.message');
@@ -72,7 +72,7 @@ void main() {
         () => mockVideoEvent.senderFromMemoryOrFallback,
       ).thenReturn(mockUser);
       when(() => mockVideoEvent.originServerTs).thenReturn(DateTime.now());
-      when(() => mockVideoEvent.eventId).thenReturn(r'$video123');
+      when(() => mockVideoEvent.eventId).thenReturn(EventId(r'$video123'));
 
       // Setup text event
       when(() => mockTextEvent.type).thenReturn('m.room.message');
@@ -82,7 +82,7 @@ void main() {
       when(() => mockTextEvent.room).thenReturn(mockRoom);
       when(() => mockTextEvent.senderFromMemoryOrFallback).thenReturn(mockUser);
       when(() => mockTextEvent.originServerTs).thenReturn(DateTime.now());
-      when(() => mockTextEvent.eventId).thenReturn(r'$text123');
+      when(() => mockTextEvent.eventId).thenReturn(EventId(r'$text123'));
     });
 
     testWidgets('PostWidget with m.image shows media handling code path', (

@@ -24,7 +24,7 @@ class EditPostPage extends StatefulWidget {
 
 class _EditPostPageState extends State<EditPostPage> {
   Client get client => Provider.of<Client>(context, listen: false);
-  Room? get room => client.getRoomById(widget.roomId);
+  Room? get room => client.getRoomById(RoomId(widget.roomId));
 
   final quill.QuillController _controller = quill.QuillController.basic();
   final FocusNode _editorFocusNode = FocusNode();

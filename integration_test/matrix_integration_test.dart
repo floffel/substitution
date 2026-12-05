@@ -486,7 +486,7 @@ void main() {
       expect(roomId, isNotNull);
 
       // Get the created room
-      final room = client!.getRoomById(roomId);
+      final room = client!.getRoomById(RoomId(roomId));
       expect(room, isNotNull);
     });
 

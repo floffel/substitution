@@ -42,7 +42,7 @@ class RoomWidgetState extends State<RoomWidget> {
   bool get showDeleteRoom => widget.deleteRoom != null;
 
   bool get isAdminRoom {
-    final room = client.getRoomById(widget.room.id);
+    final room = client.getRoomById(RoomId(widget.room.id));
     return room != null && room.ownPowerLevel >= PowerLevel.admin;
   }
 

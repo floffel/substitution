@@ -44,7 +44,7 @@ void main() {
         ),
       ).thenAnswer((_) async {});
 
-      when(() => mockClient.userID).thenReturn(userId);
+      when(() => mockClient.userID).thenReturn(UserId(userId));
 
       // Simulate leaving and updating account data
       await mockClient.leaveRoom(roomId);

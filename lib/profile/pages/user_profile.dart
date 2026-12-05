@@ -29,7 +29,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
   @override
   void initState() {
     super.initState();
-    _profileFuture = client.getProfileFromUserId(widget.userId);
+    _profileFuture = client.getProfileFromUserId(UserId(widget.userId));
     _roomsFuture = _fetchUserRooms();
   }
 
@@ -38,7 +38,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
     final allRooms = client.rooms;
 
     for (final room in allRooms) {
-      final powerLevel = room.getPowerLevelByUserId(widget.userId);
+      final powerLevel = room.getPowerLevelByUserId(UserId(widget.userId));
       if (powerLevel >= PowerLevel.moderator) {
         final isInSubstitution = await client.isRoomInSubstitution(room.id);
         if (isInSubstitution) {
@@ -55,7 +55,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
   Future<void> _startDirectChat() async {
     setState(() => _isStartingChat = true);
     try {
-      final roomId = await client.startDirectChat(widget.userId);
+      final roomId = await client.startDirectChat(UserId(widget.userId));
       if (!mounted) return;
       context.push('/chat/${Uri.encodeComponent(roomId)}');
     } catch (e) {
@@ -106,7 +106,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
 
   Future<void> _blockUser() async {
     try {
-      await client.ignoreUser(widget.userId);
+      await client.ignoreUser(UserId(widget.userId));
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,

@@ -89,7 +89,7 @@ void main() {
           powerLevelContentOverride: {'users_default': 50},
         );
 
-        await fastWait($.tester, () => client.getRoomById(roomId) != null);
+        await fastWait($.tester, () => client.getRoomById(RoomId(roomId)) != null);
         service.addRoomId(roomId);
         await client.setAccountDataPerRoom(
           client.userID!,
@@ -102,7 +102,7 @@ void main() {
           await $.tester.pump(const Duration(milliseconds: 300));
         }
 
-        final room = client.getRoomById(roomId)!;
+        final room = client.getRoomById(RoomId(roomId))!;
         final timeline = await room.getTimeline();
 
         // 2. Send Text message

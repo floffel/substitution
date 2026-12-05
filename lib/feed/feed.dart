@@ -84,7 +84,7 @@ class FeedState extends State<Feed> {
     // If viewing a specific room, show the old single-feed layout with back nav
     if (widget.roomId != null) {
       final client = Provider.of<Client>(context, listen: false);
-      final room = client.getRoomById(widget.roomId!);
+      final room = client.getRoomById(RoomId(widget.roomId!));
       final memberCount = room?.summary.mJoinedMemberCount;
       final roomName = room?.name ?? '';
 

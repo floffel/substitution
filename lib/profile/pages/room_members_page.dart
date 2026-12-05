@@ -32,7 +32,7 @@ class _RoomMembersPageState extends State<RoomMembersPage> {
   }
 
   Future<List<User>> _loadMembers() async {
-    final room = client.getRoomById(widget.roomId);
+    final room = client.getRoomById(RoomId(widget.roomId));
     if (room == null) return [];
     final participants = room.getParticipants();
     // Sort: admins first, then moderators, then users; within each group alphabetically.
@@ -65,7 +65,7 @@ class _RoomMembersPageState extends State<RoomMembersPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final room = client.getRoomById(widget.roomId);
+    final room = client.getRoomById(RoomId(widget.roomId));
     final memberCount = room?.summary.mJoinedMemberCount;
 
     return Scaffold(

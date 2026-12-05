@@ -34,7 +34,7 @@ void main() {
 
       when(() => mockClient.getRoomById(any())).thenReturn(mockRoom);
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(
         () => mockClient.getAccountData(any(), any()),
       ).thenAnswer((_) async => {});
@@ -42,10 +42,10 @@ void main() {
         () => mockClient.getOneRoomEvent(any(), any()),
       ).thenAnswer((_) async => MockMatrixEvent());
 
-      when(() => mockRoom.id).thenReturn('!room:matrix.org');
+      when(() => mockRoom.id).thenReturn(RoomId('!room:matrix.org'));
       when(() => mockRoom.name).thenReturn('Test Room');
       when(() => mockRoom.avatar).thenReturn(null);
-      when(() => mockRoom.sendEvent(any())).thenAnswer((_) async => 'event123');
+      when(() => mockRoom.sendEvent(any())).thenAnswer((_) async => EventId('event123'));
 
       await tester.pumpWidget(
         EasyLocalization(
@@ -80,7 +80,7 @@ void main() {
 
       when(() => mockClient.getRoomById(any())).thenReturn(mockRoom);
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(
         () => mockClient.getAccountData(any(), any()),
       ).thenAnswer((_) async => {});
@@ -88,7 +88,7 @@ void main() {
         () => mockClient.getOneRoomEvent(any(), any()),
       ).thenAnswer((_) async => MockMatrixEvent());
 
-      when(() => mockRoom.id).thenReturn('!room:matrix.org');
+      when(() => mockRoom.id).thenReturn(RoomId('!room:matrix.org'));
       when(() => mockRoom.name).thenReturn('Test Room');
       when(() => mockRoom.avatar).thenReturn(null);
 
@@ -125,7 +125,7 @@ void main() {
 
       when(() => mockClient.getRoomById(any())).thenReturn(mockRoom);
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(
         () => mockClient.getAccountData(any(), any()),
       ).thenAnswer((_) async => {});
@@ -133,7 +133,7 @@ void main() {
         () => mockClient.getOneRoomEvent(any(), any()),
       ).thenAnswer((_) async => MockMatrixEvent());
 
-      when(() => mockRoom.id).thenReturn('!room:matrix.org');
+      when(() => mockRoom.id).thenReturn(RoomId('!room:matrix.org'));
       when(() => mockRoom.name).thenReturn('Test Room');
       when(() => mockRoom.avatar).thenReturn(null);
 
@@ -171,7 +171,7 @@ void main() {
 
       when(() => mockClient.getRoomById(any())).thenReturn(mockRoom);
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(
         () => mockClient.getAccountData(any(), any()),
       ).thenAnswer((_) async => {});
@@ -179,7 +179,7 @@ void main() {
         () => mockClient.getOneRoomEvent(any(), any()),
       ).thenAnswer((_) async => MockMatrixEvent());
 
-      when(() => mockRoom.id).thenReturn('!room:matrix.org');
+      when(() => mockRoom.id).thenReturn(RoomId('!room:matrix.org'));
       when(() => mockRoom.name).thenReturn('My Test Room');
       when(() => mockRoom.avatar).thenReturn(null);
 
@@ -217,7 +217,7 @@ void main() {
 
       when(() => mockClient.getRoomById(any())).thenReturn(mockRoom);
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(
         () => mockClient.getAccountData(any(), any()),
       ).thenAnswer((_) async => {});
@@ -225,13 +225,13 @@ void main() {
         () => mockClient.getOneRoomEvent(any(), any()),
       ).thenAnswer((_) async => MockMatrixEvent());
 
-      when(() => mockRoom.id).thenReturn('!room:matrix.org');
+      when(() => mockRoom.id).thenReturn(RoomId('!room:matrix.org'));
       when(() => mockRoom.name).thenReturn('Test Room');
       when(() => mockRoom.avatar).thenReturn(null);
       when(() => mockRoom.sendEvent(any())).thenAnswer((invocation) {
         capturedEvent =
             invocation.positionalArguments[0] as Map<String, dynamic>;
-        return Future.value('event123');
+        return Future.value(EventId('event123'));
       });
 
       await tester.pumpWidget(
@@ -271,7 +271,7 @@ void main() {
 
       when(() => mockClient.getRoomById(any())).thenReturn(mockRoom);
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(
         () => mockClient.getAccountData(any(), any()),
       ).thenAnswer((_) async => {});
@@ -279,13 +279,13 @@ void main() {
         () => mockClient.getOneRoomEvent(any(), any()),
       ).thenAnswer((_) async => MockMatrixEvent());
 
-      when(() => mockRoom.id).thenReturn('!room:matrix.org');
+      when(() => mockRoom.id).thenReturn(RoomId('!room:matrix.org'));
       when(() => mockRoom.name).thenReturn('Test Room');
       when(() => mockRoom.avatar).thenReturn(null);
       when(() => mockRoom.sendEvent(any())).thenAnswer((invocation) {
         capturedEvent =
             invocation.positionalArguments[0] as Map<String, dynamic>;
-        return Future.value('event123');
+        return Future.value(EventId('event123'));
       });
 
       await tester.pumpWidget(
@@ -327,7 +327,7 @@ void main() {
 
       when(() => mockClient.getRoomById(any())).thenReturn(mockRoom);
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(
         () => mockClient.getAccountData(any(), any()),
       ).thenAnswer((_) async => {});
@@ -335,13 +335,13 @@ void main() {
         () => mockClient.getOneRoomEvent(any(), any()),
       ).thenAnswer((_) async => MockMatrixEvent());
 
-      when(() => mockRoom.id).thenReturn('!room:matrix.org');
+      when(() => mockRoom.id).thenReturn(RoomId('!room:matrix.org'));
       when(() => mockRoom.name).thenReturn('Test Room');
       when(() => mockRoom.avatar).thenReturn(null);
       when(() => mockRoom.sendEvent(any())).thenAnswer((invocation) {
         capturedEvent =
             invocation.positionalArguments[0] as Map<String, dynamic>;
-        return Future.value('event123');
+        return Future.value(EventId('event123'));
       });
 
       await tester.pumpWidget(
@@ -383,7 +383,7 @@ void main() {
 
       when(() => mockClient.getRoomById(any())).thenReturn(mockRoom);
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(
         () => mockClient.getAccountData(any(), any()),
       ).thenAnswer((_) async => {});
@@ -391,7 +391,7 @@ void main() {
         () => mockClient.getOneRoomEvent(any(), any()),
       ).thenAnswer((_) async => mockMatrixEvent);
 
-      when(() => mockRoom.id).thenReturn('!room:matrix.org');
+      when(() => mockRoom.id).thenReturn(RoomId('!room:matrix.org'));
       when(() => mockRoom.name).thenReturn('Test Room');
       when(() => mockRoom.avatar).thenReturn(null);
 
@@ -431,7 +431,7 @@ void main() {
 
       when(() => mockClient.getRoomById(any())).thenReturn(mockRoom);
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(
         () => mockClient.getAccountData(any(), any()),
       ).thenAnswer((_) async => {});
@@ -439,7 +439,7 @@ void main() {
         () => mockClient.getOneRoomEvent(any(), any()),
       ).thenAnswer((_) async => MockMatrixEvent());
 
-      when(() => mockRoom.id).thenReturn('!room:matrix.org');
+      when(() => mockRoom.id).thenReturn(RoomId('!room:matrix.org'));
       when(() => mockRoom.name).thenReturn('Test Room');
       when(() => mockRoom.avatar).thenReturn(null);
 
@@ -476,7 +476,7 @@ void main() {
 
       when(() => mockClient.getRoomById(any())).thenReturn(mockRoom);
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(
         () => mockClient.getAccountData(any(), any()),
       ).thenAnswer((_) async => {});
@@ -484,7 +484,7 @@ void main() {
         () => mockClient.getOneRoomEvent(any(), any()),
       ).thenAnswer((_) async => MockMatrixEvent());
 
-      when(() => mockRoom.id).thenReturn('!room:matrix.org');
+      when(() => mockRoom.id).thenReturn(RoomId('!room:matrix.org'));
       when(() => mockRoom.name).thenReturn('Test Room');
       when(() => mockRoom.avatar).thenReturn(null);
 
@@ -511,7 +511,7 @@ void main() {
 
       // Verify that client was accessed to get room
       verify(
-        () => mockClient.getRoomById('!room:matrix.org'),
+        () => mockClient.getRoomById(RoomId('!room:matrix.org')),
       ).called(greaterThan(0));
     });
   });

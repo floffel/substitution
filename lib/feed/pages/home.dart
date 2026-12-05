@@ -143,11 +143,11 @@ class HomePageState extends State<HomePage> {
       if (!mounted) return [];
 
       // Prefer existing room from client if available
-      final existingRoom = currentClient.getRoomById(roomId);
+      final existingRoom = currentClient.getRoomById(RoomId(roomId));
       if (existingRoom != null) {
         rooms = [existingRoom];
       } else {
-        rooms = [Room(id: roomId, client: currentClient, prev_batch: resp.end)];
+        rooms = [Room(id: RoomId(roomId), client: currentClient, prev_batch: resp.end)];
       }
     } else {
       if (!currentClient.isLogged()) {

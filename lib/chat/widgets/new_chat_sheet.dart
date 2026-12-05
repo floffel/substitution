@@ -96,7 +96,7 @@ class _NewChatSheetState extends State<NewChatSheet> {
     setState(() => _isStartingChat = true);
 
     try {
-      final roomId = await client.startDirectChat(profile.userId);
+      final roomId = await client.startDirectChat(UserId(profile.userId));
       if (!mounted) return;
       // Close the bottom sheet first, then navigate.
       Navigator.of(context).pop();

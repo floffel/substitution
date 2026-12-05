@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import '../helpers/test_helpers.dart';
 import 'package:substitution/settings/pages/room_form_page.dart';
+import 'package:matrix/matrix.dart';
 
 void main() {
   group('RoomFormPage (Edit Mode) Widget Tests', () {
@@ -20,7 +21,7 @@ void main() {
 
       // Mock getRoomById
       when(
-        () => mockClient.getRoomById('!testroom:matrix.org'),
+        () => mockClient.getRoomById(RoomId('!testroom:matrix.org')),
       ).thenReturn(mockRoom);
 
       // Mock getState for power levels, join rules, encryption
@@ -65,7 +66,7 @@ void main() {
       );
 
       when(
-        () => mockClient.getRoomById('!memberroom:matrix.org'),
+        () => mockClient.getRoomById(RoomId('!memberroom:matrix.org')),
       ).thenReturn(memberRoom);
       when(() => memberRoom.getState('m.room.power_levels')).thenReturn(null);
       when(() => memberRoom.getState('m.room.join_rules')).thenReturn(null);
@@ -115,7 +116,7 @@ void main() {
 
       // Verify getRoomById was called with correct room ID
       verify(
-        () => mockClient.getRoomById('!testroom:matrix.org'),
+        () => mockClient.getRoomById(RoomId('!testroom:matrix.org')),
       ).called(greaterThanOrEqualTo(1));
     });
   });

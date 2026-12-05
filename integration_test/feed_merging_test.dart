@@ -111,8 +111,8 @@ void main() {
         await fastWait(
           $.tester,
           () =>
-              client.getRoomById(roomIdA) != null &&
-              client.getRoomById(roomIdB) != null,
+              client.getRoomById(RoomId(roomIdA)) != null &&
+              client.getRoomById(RoomId(roomIdB)) != null,
         );
 
         // 3. Mark rooms as "substitution" using the service (so it's reactive)
@@ -134,8 +134,8 @@ void main() {
           {"joined": true},
         );
 
-        final roomA = client.getRoomById(roomIdA)!;
-        final roomB = client.getRoomById(roomIdB)!;
+        final roomA = client.getRoomById(RoomId(roomIdA))!;
+        final roomB = client.getRoomById(RoomId(roomIdB))!;
 
         debugPrint(
           'MERGING: Room A PL for ${client.userID}: ${roomA.getPowerLevelByUserId(client.userID!)}',

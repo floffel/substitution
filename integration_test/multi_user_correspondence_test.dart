@@ -130,7 +130,7 @@ void main() {
           // 3. Find a shared room (test_general)
           final rooms1 = await client1.getJoinedRooms();
           final generalRoomId = rooms1.firstWhere(
-            (id) => client1.getRoomById(id)?.name == 'test_general',
+            (id) => client1.getRoomById(RoomId(id))?.name == 'test_general',
           );
 
           // Wait for background user to see the room
@@ -139,10 +139,10 @@ void main() {
           );
           await fastWait(
             $.tester,
-            () => client2.getRoomById(generalRoomId) != null,
+            () => client2.getRoomById(RoomId(generalRoomId)) != null,
             timeout: const Duration(seconds: 30),
           );
-          final room2 = client2.getRoomById(generalRoomId)!;
+          final room2 = client2.getRoomById(RoomId(generalRoomId))!;
 
           // 4. Background User sends a message
           final uniqueBody =

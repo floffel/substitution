@@ -12,7 +12,7 @@ class MockDeviceKeys extends Mock implements DeviceKeys {
   bool _blocked = false;
 
   @override
-  String get deviceId => _deviceId;
+  DeviceId get deviceId => DeviceId(_deviceId);
 
   @override
   String? get deviceDisplayName => _deviceDisplayName;

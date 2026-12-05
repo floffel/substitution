@@ -58,7 +58,7 @@ class _ChatListPageState extends State<ChatListPage> {
     final colorScheme = theme.colorScheme;
 
     final otherUserId = room.directChatMatrixID ?? '';
-    final otherUser = room.unsafeGetUserFromMemoryOrFallback(otherUserId);
+    final otherUser = room.unsafeGetUserFromMemoryOrFallback(UserId(otherUserId));
     final displayName = otherUser.displayName ?? otherUserId;
     final avatarUri = otherUser.avatarUrl;
 

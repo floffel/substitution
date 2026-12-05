@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:substitution/shared/pages/age_gate.dart';
 import 'package:substitution/post/widgets/post.dart';
+import 'package:matrix/matrix.dart';
 import 'helpers/integration_test_helper.dart' show skipIfNoMatrix, fastWait;
 import 'helpers/patrol_helper.dart' as patrol_helper;
 import 'helpers/patrol_wrapper.dart';
@@ -87,7 +88,7 @@ void main() {
 
         final client = app.globalMatrixClient!;
         final rooms = await client.getJoinedRooms();
-        final room = client.getRoomById(rooms.first)!;
+        final room = client.getRoomById(RoomId(rooms.first))!;
 
         // 2. Send a message in the background (programmatically)
         final uniqueBody =

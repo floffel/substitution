@@ -38,9 +38,9 @@ void main() {
       roomActive = MockRoom();
       roomInactive = MockRoom();
 
-      when(() => roomActive.id).thenReturn('!active:matrix.org');
+      when(() => roomActive.id).thenReturn(RoomId('!active:matrix.org'));
       when(() => roomActive.name).thenReturn('Active Room');
-      when(() => roomInactive.id).thenReturn('!inactive:matrix.org');
+      when(() => roomInactive.id).thenReturn(RoomId('!inactive:matrix.org'));
       when(() => roomInactive.name).thenReturn('Inactive Room');
     });
 
@@ -52,12 +52,12 @@ void main() {
     }) {
       final e = MockEvent();
       when(() => e.originServerTs).thenReturn(ts);
-      when(() => e.eventId).thenReturn(eventId);
+      when(() => e.eventId).thenReturn(EventId(eventId));
       when(() => e.roomId).thenReturn(room.id);
       when(() => e.room).thenReturn(room);
       when(() => e.type).thenReturn('m.room.message');
       when(() => e.relationshipType).thenReturn(null);
-      when(() => e.senderId).thenReturn('@user:matrix.org');
+      when(() => e.senderId).thenReturn(UserId('@user:matrix.org'));
       // getDisplayEvent returns itself (no edits)
       when(() => e.getDisplayEvent(any())).thenReturn(e);
       // Mock power level check
@@ -349,7 +349,7 @@ void main() {
 
       // Room A: very active (last week)
       final roomC = MockRoom();
-      when(() => roomC.id).thenReturn('!roomC:matrix.org');
+      when(() => roomC.id).thenReturn(RoomId('!roomC:matrix.org'));
       when(() => roomC.name).thenReturn('Room C');
 
       final eventsA = List.generate(

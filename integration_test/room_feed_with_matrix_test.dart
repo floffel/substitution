@@ -10,6 +10,7 @@ import 'package:substitution/post/widgets/post.dart';
 import 'package:substitution/feed/pages/home.dart';
 import 'package:patrol/patrol.dart';
 import 'package:go_router/go_router.dart';
+import 'package:matrix/matrix.dart';
 
 import 'helpers/integration_test_helper.dart'
     show skipIfNoMatrix, fastWait, effectiveMatrixServer, settle;
@@ -116,7 +117,7 @@ void main() {
         final rooms = await client.getJoinedRooms();
         // Find 'test_general' room ID from the seeded data
         final testGeneralRoomId = rooms.firstWhere(
-          (id) => client.getRoomById(id)?.name == 'test_general',
+          (id) => client.getRoomById(RoomId(id))?.name == 'test_general',
         );
 
         debugPrint(

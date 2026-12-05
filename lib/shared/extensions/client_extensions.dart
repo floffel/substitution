@@ -8,7 +8,7 @@ extension SubstitutionClientExtension on Client {
 
     try {
       // First try to check the room's in-memory account data which is populated by sync
-      final room = getRoomById(roomId);
+      final room = getRoomById(RoomId(roomId));
       if (room != null) {
         final data = room.roomAccountData['substitution'];
         if (data != null) {

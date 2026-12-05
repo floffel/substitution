@@ -25,14 +25,14 @@ void main() {
 
         // Mock the setPower method
         when(
-          () => mockRoom.setPower(userId, newPowerLevel),
-        ).thenAnswer((_) async => '');
+          () => mockRoom.setPower(UserId(userId), newPowerLevel),
+        ).thenAnswer((_) async => EventId(''));
 
         // Call the method
-        await mockRoom.setPower(userId, newPowerLevel);
+        await mockRoom.setPower(UserId(userId), newPowerLevel);
 
         // Verify the call was made with correct parameters
-        verify(() => mockRoom.setPower(userId, newPowerLevel)).called(1);
+        verify(() => mockRoom.setPower(UserId(userId), newPowerLevel)).called(1);
       },
     );
 

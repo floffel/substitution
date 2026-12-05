@@ -40,14 +40,14 @@ class PostState extends State<Post> {
     loadingService.setLoading('post');
     try {
       // Check if room exists
-      final Room? room = client.getRoomById(widget.roomId);
+      final Room? room = client.getRoomById(RoomId(widget.roomId));
       if (room == null) {
         debugPrint("Room ${widget.roomId} not found.");
         return null;
       }
 
       // Check if event exists
-      final Event? event = await room.getEventById(widget.eventId);
+      final Event? event = await room.getEventById(EventId(widget.eventId));
       if (event == null) {
         debugPrint(
           "Event ${widget.eventId} not found in room ${widget.roomId}.",

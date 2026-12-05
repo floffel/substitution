@@ -2,6 +2,7 @@ import '/write/mixins/send_with_retry.dart';
 import '/write/widgets/room_header.dart';
 import '/write/widgets/reply_preview.dart';
 import '/shared/mixins/matrix_essentials.dart';
+import '/shared/utils/matrix_identifiers.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -26,7 +27,7 @@ class TextMessageWrite extends StatefulWidget {
 
 class TextMessageWriteState extends State<TextMessageWrite>
     with MatrixEssentials, SendWithRetry {
-  Room? get room => client.getRoomById(widget.roomId);
+  Room? get room => client.getRoomById(RoomId(widget.roomId));
   Future<Event?> get event async =>
       widget.eventId == null || room == null
           ? null
@@ -105,7 +106,7 @@ class TextMessageWriteState extends State<TextMessageWrite>
       context: context,
       room: room!,
       client: client,
-      threadRootEventId: eventThreadId,
+      threadRootEventId: eventIdOrNull(eventThreadId),
       loadingMessageKey: 'write.textmessage.send_start',
       errorMessageKey: 'write.textmessage.send_failed',
       successMessageKey: 'write.textmessage.send_complete',
@@ -117,7 +118,7 @@ class TextMessageWriteState extends State<TextMessageWrite>
               'formatted_body': html,
               'msgtype': MessageTypes.Text,
             },
-            threadRootEventId: eventThreadId,
+            threadRootEventId: eventIdOrNull(eventThreadId),
             inReplyTo: parentEvent,
           ),
     );

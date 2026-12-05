@@ -134,7 +134,7 @@ void main() {
         debugPrint(
           'HISTORY: Room created: $roomId. Waiting for SDK to catch up...',
         );
-        await fastWait($.tester, () => client.getRoomById(roomId) != null);
+        await fastWait($.tester, () => client.getRoomById(RoomId(roomId)) != null);
 
         debugPrint('HISTORY: Marking room as substitution...');
         service.addRoomId(roomId);
@@ -184,7 +184,7 @@ void main() {
         );
         await settle($.tester);
 
-        final room = client.getRoomById(roomId)!;
+        final room = client.getRoomById(RoomId(roomId))!;
 
         // 2. Seed messages to force pagination.  Keep the message count as low
         // as possible (oldest + 3 fillers + newest = 5 total) to minimise

@@ -11,7 +11,7 @@ void main() {
 
     setUp(() {
       client = MockClient();
-      when(() => client.userID).thenReturn('@alice:matrix.org');
+      when(() => client.userID).thenReturn(UserId('@alice:matrix.org'));
     });
 
     test('returns the account-data map on success', () async {
@@ -69,7 +69,7 @@ void main() {
 
     setUp(() {
       client = MockClient();
-      when(() => client.userID).thenReturn('@alice:matrix.org');
+      when(() => client.userID).thenReturn(UserId('@alice:matrix.org'));
     });
 
     test('writes the map under the substitution.servers key', () async {

@@ -24,7 +24,7 @@ class ChatPage extends StatefulWidget {
 
 class _ChatPageState extends State<ChatPage> {
   Client get client => Provider.of<Client>(context, listen: false);
-  Room? get _room => client.getRoomById(widget.roomId);
+  Room? get _room => client.getRoomById(RoomId(widget.roomId));
 
   Timeline? _timeline;
 

@@ -94,10 +94,10 @@ class DialogCreateRoomState extends State<DialogCreateRoom>
         visibility: matrix.Visibility.public,
       );
 
-      final room = client.getRoomById(roomId);
+      final room = client.getRoomById(matrix.RoomId(roomId));
       if (room == null || room.membership != matrix.Membership.join) {
         // Wait for room actually appears in sync
-        await client.waitForRoomInSync(roomId, join: true);
+        await client.waitForRoomInSync(matrix.RoomId(roomId), join: true);
       }
 
       await client.setAccountDataPerRoom(

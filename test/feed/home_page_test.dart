@@ -50,7 +50,7 @@ void main() {
     setUp(() {
       mockClient = MockClient();
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(() => mockClient.getJoinedRooms()).thenAnswer((_) async => []);
       // `Client.rooms` is non-nullable in the SDK; mocktail returns null for
       // unstubbed getters, which crashes under DDC (web) strict casts.
@@ -104,9 +104,9 @@ void main() {
       final mockTimeline2 = MockTimeline();
 
       // Setup room mocks
-      when(() => mockRoom1.id).thenReturn('!room1:matrix.org');
+      when(() => mockRoom1.id).thenReturn(RoomId('!room1:matrix.org'));
       when(() => mockRoom1.name).thenReturn('Room 1');
-      when(() => mockRoom2.id).thenReturn('!room2:matrix.org');
+      when(() => mockRoom2.id).thenReturn(RoomId('!room2:matrix.org'));
       when(() => mockRoom2.name).thenReturn('Room 2');
 
       // Setup timeline mocks
@@ -114,10 +114,10 @@ void main() {
       when(() => mockTimeline2.room).thenReturn(mockRoom2);
 
       when(
-        () => mockClient.getRoomById('!room1:matrix.org'),
+        () => mockClient.getRoomById(RoomId('!room1:matrix.org')),
       ).thenReturn(mockRoom1);
       when(
-        () => mockClient.getRoomById('!room2:matrix.org'),
+        () => mockClient.getRoomById(RoomId('!room2:matrix.org')),
       ).thenReturn(mockRoom2);
       when(
         () => mockClient.getJoinedRooms(),
@@ -300,7 +300,7 @@ void main() {
       final mockRoomEmpty = MockRoom();
       final mockTimelineEmpty = MockTimeline();
 
-      when(() => mockRoomEmpty.id).thenReturn('!empty:matrix.org');
+      when(() => mockRoomEmpty.id).thenReturn(RoomId('!empty:matrix.org'));
       when(() => mockRoomEmpty.name).thenReturn('Empty Room');
       when(() => mockTimelineEmpty.room).thenReturn(mockRoomEmpty);
       when(() => mockTimelineEmpty.events).thenReturn([]);
@@ -310,7 +310,7 @@ void main() {
       ).thenAnswer((_) async => mockTimelineEmpty);
 
       when(
-        () => mockClient.getRoomById('!empty:matrix.org'),
+        () => mockClient.getRoomById(RoomId('!empty:matrix.org')),
       ).thenReturn(mockRoomEmpty);
       when(
         () => mockClient.getJoinedRooms(),

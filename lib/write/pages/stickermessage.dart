@@ -2,6 +2,7 @@ import '/write/widgets/room_header.dart';
 import '/write/widgets/reply_preview.dart';
 import '/write/widgets/send_progress_dialog.dart';
 import '/shared/widgets/mxc_image.dart';
+import '/shared/utils/matrix_identifiers.dart';
 
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
@@ -23,7 +24,7 @@ class StickerMessageWrite extends StatefulWidget {
 
 class StickerMessageWriteState extends State<StickerMessageWrite> {
   Client get client => Provider.of<Client>(context, listen: false);
-  Room? get room => client.getRoomById(widget.roomId);
+  Room? get room => client.getRoomById(RoomId(widget.roomId));
   Future<Event?> get event async =>
       widget.eventId == null || room == null
           ? null
@@ -117,7 +118,7 @@ class StickerMessageWriteState extends State<StickerMessageWrite> {
             if (sticker.info != null) 'info': sticker.info,
           },
           type: EventTypes.Sticker,
-          threadRootEventId: eventThreadId,
+          threadRootEventId: eventIdOrNull(eventThreadId),
           inReplyTo: currentEvent,
         );
       } catch (e) {

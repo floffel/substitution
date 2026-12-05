@@ -21,12 +21,12 @@ void main() {
       final mockProfile = MockProfile();
 
       when(
-        () => mockClient.getProfileFromUserId(userId),
+        () => mockClient.getProfileFromUserId(UserId(userId)),
       ).thenAnswer((_) async => mockProfile);
 
-      final result = await mockClient.getProfileFromUserId(userId);
+      final result = await mockClient.getProfileFromUserId(UserId(userId));
 
-      verify(() => mockClient.getProfileFromUserId(userId)).called(1);
+      verify(() => mockClient.getProfileFromUserId(UserId(userId))).called(1);
       expect(result, mockProfile);
     });
 
@@ -40,28 +40,28 @@ void main() {
         final room2 = MockRoom();
         final room3 = MockRoom();
 
-        when(() => room1.id).thenReturn('!room1:matrix.org');
+        when(() => room1.id).thenReturn(RoomId('!room1:matrix.org'));
         when(() => room1.name).thenReturn('Room 1');
         when(
-          () => room1.getPowerLevelByUserId(userId),
+          () => room1.getPowerLevelByUserId(UserId(userId)),
         ).thenReturn(PowerLevel(60));
 
-        when(() => room2.id).thenReturn('!room2:matrix.org');
+        when(() => room2.id).thenReturn(RoomId('!room2:matrix.org'));
         when(() => room2.name).thenReturn('Room 2');
         when(
-          () => room2.getPowerLevelByUserId(userId),
+          () => room2.getPowerLevelByUserId(UserId(userId)),
         ).thenReturn(PowerLevel(30));
 
-        when(() => room3.id).thenReturn('!room3:matrix.org');
+        when(() => room3.id).thenReturn(RoomId('!room3:matrix.org'));
         when(() => room3.name).thenReturn('Room 3');
         when(
-          () => room3.getPowerLevelByUserId(userId),
+          () => room3.getPowerLevelByUserId(UserId(userId)),
         ).thenReturn(PowerLevel.moderator);
 
         // Filter rooms with power level >= 50
         final filteredRooms =
             [room1, room2, room3].where((room) {
-              final powerLevel = room.getPowerLevelByUserId(userId);
+              final powerLevel = room.getPowerLevelByUserId(UserId(userId));
               return powerLevel >= PowerLevel.moderator;
             }).toList();
 

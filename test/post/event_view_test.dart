@@ -41,7 +41,7 @@ void main() {
       required String pointsAt,
     }) {
       final m = MockEvent();
-      when(() => m.eventId).thenReturn(eventId);
+      when(() => m.eventId).thenReturn(EventId(eventId));
       when(
         () => m.originServerTs,
       ).thenReturn(DateTime.fromMillisecondsSinceEpoch(ts));
@@ -124,7 +124,7 @@ void main() {
           final e4 = buildComment(eventId: 'c4', ts: tsNew, pointsAt: 'other');
 
           final timeline = MockTimeline();
-          when(() => event.eventId).thenReturn('post-1');
+          when(() => event.eventId).thenReturn(EventId('post-1'));
           when(
             () => event.aggregatedEvents(timeline, any()),
           ).thenReturn({e1, e2, e3, e4});
@@ -153,7 +153,7 @@ void main() {
 
       test('returns an empty list when no aggregated events exist', () async {
         final timeline = MockTimeline();
-        when(() => event.eventId).thenReturn('post-1');
+        when(() => event.eventId).thenReturn(EventId('post-1'));
         when(
           () => event.aggregatedEvents(timeline, any()),
         ).thenReturn(<Event>{});

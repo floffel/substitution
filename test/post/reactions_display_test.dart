@@ -25,7 +25,8 @@ MockEvent _createMockReactionEvent({
   };
 
   when(() => reactionEvent.content).thenReturn(reactionContent);
-  when(() => reactionEvent.eventId).thenReturn('\$reaction_${key.hashCode}');
+  when(() => reactionEvent.eventId)
+      .thenReturn(EventId('\$reaction_${key.hashCode}'));
   when(() => reactionEvent.type).thenReturn('m.reaction');
   when(() => reactionEvent.body).thenReturn('');
   when(() => reactionEvent.room).thenReturn(room);
@@ -62,7 +63,7 @@ void main() {
         room: mockRoom,
         sender: mockSender,
       );
-      when(() => mockClient.userID).thenReturn('@me:matrix.org');
+      when(() => mockClient.userID).thenReturn(const UserId('@me:matrix.org'));
       when(
         () =>
             mockRoom.getTimeline(eventContextId: any(named: 'eventContextId')),
@@ -119,7 +120,7 @@ void main() {
       when(
         () => mockEvent.aggregatedEvents(any(), any()),
       ).thenReturn({reaction1, reaction2, heartReaction});
-      when(() => mockEvent.eventId).thenReturn(r'$event123');
+      when(() => mockEvent.eventId).thenReturn(const EventId(r'$event123'));
 
       await pumpApp(
         tester,
@@ -152,7 +153,7 @@ void main() {
       when(
         () => mockEvent.aggregatedEvents(any(), any()),
       ).thenReturn({ownReaction});
-      when(() => mockEvent.eventId).thenReturn(r'$event123');
+      when(() => mockEvent.eventId).thenReturn(const EventId(r'$event123'));
 
       await pumpApp(
         tester,
@@ -188,7 +189,7 @@ void main() {
       when(
         () => mockEvent.aggregatedEvents(any(), any()),
       ).thenReturn({reaction});
-      when(() => mockEvent.eventId).thenReturn(r'$event123');
+      when(() => mockEvent.eventId).thenReturn(const EventId(r'$event123'));
 
       await pumpApp(
         tester,
@@ -232,7 +233,7 @@ void main() {
       when(
         () => mockEvent.aggregatedEvents(any(), any()),
       ).thenReturn({ownReaction});
-      when(() => mockEvent.eventId).thenReturn(r'$event123');
+      when(() => mockEvent.eventId).thenReturn(const EventId(r'$event123'));
 
       await pumpApp(
         tester,
@@ -266,7 +267,7 @@ void main() {
         when(
           () => mockEvent.aggregatedEvents(any(), any()),
         ).thenReturn({reaction});
-        when(() => mockEvent.eventId).thenReturn(r'$event123');
+        when(() => mockEvent.eventId).thenReturn(const EventId(r'$event123'));
 
         await pumpApp(
           tester,
@@ -304,7 +305,7 @@ void main() {
         when(
           () => mockEvent.aggregatedEvents(any(), any()),
         ).thenReturn({reaction});
-        when(() => mockEvent.eventId).thenReturn(r'$event123');
+        when(() => mockEvent.eventId).thenReturn(const EventId(r'$event123'));
 
         await pumpApp(
           tester,
@@ -342,7 +343,7 @@ void main() {
       when(
         () => mockEvent.aggregatedEvents(any(), any()),
       ).thenReturn({otherReaction});
-      when(() => mockEvent.eventId).thenReturn(r'$event123');
+      when(() => mockEvent.eventId).thenReturn(const EventId(r'$event123'));
 
       await pumpApp(
         tester,

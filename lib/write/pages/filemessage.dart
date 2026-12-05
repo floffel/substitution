@@ -5,6 +5,7 @@ import '/write/widgets/send_progress_dialog.dart';
 import '/shared/mixins/matrix_essentials.dart';
 
 import '/shared/platform/image_helper.dart' show imageFromPath;
+import '/shared/utils/matrix_identifiers.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -71,7 +72,7 @@ class FileMessageWriteState extends State<FileMessageWrite>
   >
   files = [];
 
-  Room? get room => client.getRoomById(widget.roomId);
+  Room? get room => client.getRoomById(RoomId(widget.roomId));
   Future<Event?> get event async =>
       widget.eventId == null || room == null
           ? null
@@ -202,7 +203,7 @@ class FileMessageWriteState extends State<FileMessageWrite>
         context: context,
         room: room!,
         client: client,
-        threadRootEventId: eventThreadId,
+        threadRootEventId: eventIdOrNull(eventThreadId),
         navigateOnSuccess: false,
         loadingMessageKey: 'write.filemessage.upload_file_process',
         loadingArgs: [uploadFileName],
@@ -214,7 +215,7 @@ class FileMessageWriteState extends State<FileMessageWrite>
           final matrixFile = MatrixFile(bytes: bytes, name: uploadFileName);
           return room!.sendFileEvent(
             matrixFile,
-            threadRootEventId: eventThreadId,
+            threadRootEventId: eventIdOrNull(eventThreadId),
             inReplyTo: answerEvent,
             extraContent:
                 caption.isNotEmpty

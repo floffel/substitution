@@ -28,7 +28,7 @@ class _RoomPermissionsPageState extends State<RoomPermissionsPage> {
   Future<void> _loadRoom() async {
     try {
       setState(() => isLoading = true);
-      room = client.getRoomById(widget.roomId);
+      room = client.getRoomById(RoomId(widget.roomId));
 
       if (room == null) {
         setState(() {
@@ -115,7 +115,7 @@ class _RoomPermissionsPageState extends State<RoomPermissionsPage> {
 
   Future<void> _setMemberPowerLevel(String userId, int level) async {
     try {
-      await room!.setPower(userId, level);
+      await room!.setPower(UserId(userId), level);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

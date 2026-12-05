@@ -35,17 +35,17 @@ void main() {
 
       when(() => mockClient.getRoomById(any())).thenReturn(mockRoom);
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(
         () => mockClient.getOneRoomEvent(any(), any()),
       ).thenAnswer((_) async => MockMatrixEvent());
 
-      when(() => mockRoom.id).thenReturn('!room:matrix.org');
+      when(() => mockRoom.id).thenReturn(RoomId('!room:matrix.org'));
       when(() => mockRoom.name).thenReturn('Test Room');
       when(() => mockRoom.avatar).thenReturn(null);
       when(
         () => mockRoom.sendFileEvent(any()),
-      ).thenAnswer((_) async => 'event123');
+      ).thenAnswer((_) async => EventId('event123'));
 
       await tester.pumpWidget(
         EasyLocalization(
@@ -75,12 +75,12 @@ void main() {
 
       when(() => mockClient.getRoomById(any())).thenReturn(mockRoom);
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
       when(
         () => mockClient.getOneRoomEvent(any(), any()),
       ).thenAnswer((_) async => MockMatrixEvent());
 
-      when(() => mockRoom.id).thenReturn('!room:matrix.org');
+      when(() => mockRoom.id).thenReturn(RoomId('!room:matrix.org'));
       when(() => mockRoom.name).thenReturn('Test Room');
       when(() => mockRoom.avatar).thenReturn(null);
 

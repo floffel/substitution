@@ -25,7 +25,7 @@ void main() {
       'keeps only joined rooms marked as substitution from local state',
       () async {
         final joinedSub = MockRoom();
-        when(() => joinedSub.id).thenReturn('!joined-sub:example.org');
+        when(() => joinedSub.id).thenReturn(RoomId('!joined-sub:example.org'));
         when(() => joinedSub.membership).thenReturn(Membership.join);
         when(() => joinedSub.roomAccountData).thenReturn({
           'substitution': BasicEvent(
@@ -35,7 +35,7 @@ void main() {
         });
 
         final joinedNotSub = MockRoom();
-        when(() => joinedNotSub.id).thenReturn('!joined-not-sub:example.org');
+        when(() => joinedNotSub.id).thenReturn(RoomId('!joined-not-sub:example.org'));
         when(() => joinedNotSub.membership).thenReturn(Membership.join);
         when(() => joinedNotSub.roomAccountData).thenReturn({
           'substitution': BasicEvent(
@@ -45,7 +45,7 @@ void main() {
         });
 
         final leftSub = MockRoom();
-        when(() => leftSub.id).thenReturn('!left-sub:example.org');
+        when(() => leftSub.id).thenReturn(RoomId('!left-sub:example.org'));
         when(() => leftSub.membership).thenReturn(Membership.leave);
         when(() => leftSub.roomAccountData).thenReturn({
           'substitution': BasicEvent(

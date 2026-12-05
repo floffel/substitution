@@ -43,7 +43,7 @@ class OwnFeedSettingsState extends State<OwnFeedSettings>
     List<SubstitutionRoom> newData = [];
 
     for (String roomId in await client.getJoinedRooms()) {
-      Room r = client.getRoomById(roomId)!;
+      Room r = client.getRoomById(RoomId(roomId))!;
       bool isInSubstitution = await client.isRoomInSubstitution(roomId);
 
       if (!isInSubstitution) {

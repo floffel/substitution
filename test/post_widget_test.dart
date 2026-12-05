@@ -29,8 +29,8 @@ void main() {
     final mockRoom = MockRoom();
     final mockUser = MockUser();
 
-    when(() => mockEvent.roomId).thenReturn('!room:matrix.org');
-    when(() => mockEvent.eventId).thenReturn(r'$123');
+    when(() => mockEvent.roomId).thenReturn(RoomId('!room:matrix.org'));
+    when(() => mockEvent.eventId).thenReturn(EventId(r'$123'));
     when(() => mockEvent.room).thenReturn(mockRoom);
     when(() => mockEvent.senderFromMemoryOrFallback).thenReturn(mockUser);
 
@@ -39,8 +39,8 @@ void main() {
     when(() => mockDisplayEvent.type).thenReturn(EventTypes.Message);
     when(
       () => mockDisplayEvent.eventId,
-    ).thenReturn(r'$123'); // same as event → not edited
-    when(() => mockDisplayEvent.senderId).thenReturn('@user:matrix.org');
+    ).thenReturn(EventId(r'$123')); // same as event → not edited
+    when(() => mockDisplayEvent.senderId).thenReturn(UserId('@user:matrix.org'));
     when(() => mockDisplayEvent.content).thenReturn({
       'msgtype': MessageTypes.Text,
       'body': 'Hello',
@@ -55,15 +55,15 @@ void main() {
     when(() => mockDisplayEvent.originalSource).thenReturn(null);
 
     when(() => mockRoom.ownPowerLevel).thenReturn(PowerLevel(50));
-    when(() => mockClient.userID).thenReturn('@me:matrix.org');
+    when(() => mockClient.userID).thenReturn(UserId('@me:matrix.org'));
 
-    when(() => mockUser.id).thenReturn('@user:matrix.org');
+    when(() => mockUser.id).thenReturn(UserId('@user:matrix.org'));
     when(() => mockUser.displayName).thenReturn('Test User');
     when(() => mockUser.avatarUrl).thenReturn(null);
 
-    when(() => mockRoom.id).thenReturn('!room:matrix.org');
+    when(() => mockRoom.id).thenReturn(RoomId('!room:matrix.org'));
     when(() => mockRoom.name).thenReturn('Test Room');
-    when(() => mockRoom.canonicalAlias).thenReturn('#test:matrix.org');
+    when(() => mockRoom.canonicalAlias).thenReturn(RoomAlias('#test:matrix.org'));
     when(() => mockRoom.avatar).thenReturn(null);
 
     await tester.pumpWidget(

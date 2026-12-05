@@ -43,7 +43,7 @@ class _DialogAddServerState extends State<DialogAddServer>
 
     isInvalidMatrixServer = true;
 
-    Room room = Room(id: '#substitution:$serverAddr', client: client);
+    Room room = Room(id: RoomId('#substitution:$serverAddr'), client: client);
 
     debugPrint("room.lastEvent: ${room.name}");
 

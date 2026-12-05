@@ -27,11 +27,11 @@ Future<RoomFormController> _makeLoadedController({
   required MockRoom room,
   List<User> members = const [],
 }) async {
-  when(() => client.userID).thenReturn('@user:server');
-  when(() => client.getRoomById('!room:server')).thenReturn(room);
+  when(() => client.userID).thenReturn(UserId('@user:server'));
+  when(() => client.getRoomById(RoomId('!room:server'))).thenReturn(room);
   when(() => room.getState(any())).thenReturn(null);
   when(() => room.avatar).thenReturn(null);
-  when(() => room.canonicalAlias).thenReturn('');
+  when(() => room.canonicalAlias).thenReturn(RoomAlias(''));
   when(() => room.name).thenReturn('Existing Room');
   when(() => room.topic).thenReturn('');
   when(() => room.getParticipants()).thenReturn(members);
@@ -56,7 +56,7 @@ void main() {
 
     setUp(() {
       client = MockClient();
-      when(() => client.userID).thenReturn('@user:server');
+      when(() => client.userID).thenReturn(UserId('@user:server'));
       controller = RoomFormController(client: client, isCreateMode: true);
     });
 
@@ -115,7 +115,7 @@ void main() {
 
     setUp(() {
       client = MockClient();
-      when(() => client.userID).thenReturn('@user:server');
+      when(() => client.userID).thenReturn(UserId('@user:server'));
       room = createMockRoom(
         name: 'Existing Room',
         id: '!room:server',
@@ -125,12 +125,12 @@ void main() {
     });
 
     test('loadRoom() populates form fields from the room state', () async {
-      when(() => client.getRoomById('!room:server')).thenReturn(room);
+      when(() => client.getRoomById(RoomId('!room:server'))).thenReturn(room);
       when(() => room.getState('m.room.power_levels')).thenReturn(null);
       when(() => room.getState('m.room.join_rules')).thenReturn(null);
       when(() => room.getState('m.room.encryption')).thenReturn(null);
       when(() => room.avatar).thenReturn(null);
-      when(() => room.canonicalAlias).thenReturn('#existing:server');
+      when(() => room.canonicalAlias).thenReturn(RoomAlias('#existing:server'));
       when(() => room.name).thenReturn('Existing Room');
       when(() => room.topic).thenReturn('A topic');
       when(() => room.getParticipants()).thenReturn([]);
@@ -159,7 +159,7 @@ void main() {
     test(
       'loadRoom() reports a friendly error when the room is missing',
       () async {
-        when(() => client.getRoomById('!missing:server')).thenReturn(null);
+        when(() => client.getRoomById(RoomId('!missing:server'))).thenReturn(null);
 
         await controller.loadRoom(
           roomId: '!missing:server',
@@ -175,12 +175,12 @@ void main() {
     test(
       'loadRoom() tolerates a null SubstitutionService (test env)',
       () async {
-        when(() => client.getRoomById('!room:server')).thenReturn(room);
+        when(() => client.getRoomById(RoomId('!room:server'))).thenReturn(room);
         when(() => room.getState('m.room.power_levels')).thenReturn(null);
         when(() => room.getState('m.room.join_rules')).thenReturn(null);
         when(() => room.getState('m.room.encryption')).thenReturn(null);
         when(() => room.avatar).thenReturn(null);
-        when(() => room.canonicalAlias).thenReturn('');
+        when(() => room.canonicalAlias).thenReturn(RoomAlias(''));
         when(() => room.name).thenReturn('Existing Room');
         when(() => room.topic).thenReturn('');
         when(() => room.getParticipants()).thenReturn([]);
@@ -205,7 +205,7 @@ void main() {
 
     setUp(() {
       client = MockClient();
-      when(() => client.userID).thenReturn('@user:server');
+      when(() => client.userID).thenReturn(UserId('@user:server'));
       createdRoom = createMockRoom(
         name: 'New Room',
         id: '!new:server',
@@ -229,7 +229,7 @@ void main() {
           initialState: any(named: 'initialState'),
         ),
       ).thenAnswer((_) async => '!new:server');
-      when(() => client.getRoomById('!new:server')).thenReturn(createdRoom);
+      when(() => client.getRoomById(RoomId('!new:server'))).thenReturn(createdRoom);
       when(() => createdRoom.membership).thenReturn(Membership.join);
       when(
         () => client.waitForRoomInSync(any(), join: any(named: 'join')),
@@ -303,7 +303,7 @@ void main() {
         powerLevel: 100,
       );
       member = MockUser();
-      when(() => member.id).thenReturn('@user:server');
+      when(() => member.id).thenReturn(UserId('@user:server'));
       // Default to an empty participant list; individual tests re-stub.
       controller = await _makeLoadedController(
         client: client,
@@ -332,49 +332,49 @@ void main() {
           substitutionService: service,
         );
         // Now stub kick to succeed and post-kick list to be empty.
-        when(() => room.kick('@user:server')).thenAnswer((_) async {});
+        when(() => room.kick(UserId('@user:server'))).thenAnswer((_) async {});
         when(() => room.getParticipants()).thenReturn([]);
 
         final ok = await controller.kickMember(member);
 
         expect(ok, isTrue);
-        verify(() => room.kick('@user:server')).called(1);
+        verify(() => room.kick(UserId('@user:server'))).called(1);
         expect(controller.members, isEmpty);
       },
     );
 
     test('banMember() calls room.ban and refreshes the member list', () async {
-      when(() => room.ban('@user:server')).thenAnswer((_) async {});
+      when(() => room.ban(UserId('@user:server'))).thenAnswer((_) async {});
       when(() => room.getParticipants()).thenReturn([]);
 
       final ok = await controller.banMember(member);
 
       expect(ok, isTrue);
-      verify(() => room.ban('@user:server')).called(1);
+      verify(() => room.ban(UserId('@user:server'))).called(1);
       expect(controller.members, isEmpty);
     });
 
     test(
       'unbanMember() calls room.unban and refreshes the member list',
       () async {
-        when(() => room.unban('@user:server')).thenAnswer((_) async {});
+        when(() => room.unban(UserId('@user:server'))).thenAnswer((_) async {});
         when(() => room.getParticipants()).thenReturn([]);
 
         final ok = await controller.unbanMember(member);
 
         expect(ok, isTrue);
-        verify(() => room.unban('@user:server')).called(1);
+        verify(() => room.unban(UserId('@user:server'))).called(1);
       },
     );
 
     test('setPowerLevel() calls room.setPower with the right level', () async {
-      when(() => room.setPower(any(), any())).thenAnswer((_) async => '');
+      when(() => room.setPower(any(), any())).thenAnswer((_) async => EventId(''));
       when(() => room.getParticipants()).thenReturn([]);
 
       final ok = await controller.setPowerLevel(member, 50);
 
       expect(ok, isTrue);
-      verify(() => room.setPower('@user:server', 50)).called(1);
+      verify(() => room.setPower(UserId('@user:server'), 50)).called(1);
     });
 
     test('actions return false and surface lastError on failure', () async {

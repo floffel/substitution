@@ -171,13 +171,15 @@ class EmptyCandidateProgressAdapter implements RoomTimelineAdapter {
 /// Minimal fake [Event] that only stubs the fields [FeedCandidate] uses.
 /// We implement only the accessors actually touched by the paginator.
 class _FakeEvent implements Event {
-  _FakeEvent({required this.eventId, required this.roomId, required this.ts});
+  _FakeEvent({required String eventId, required String roomId, required this.ts})
+      : eventId = EventId(eventId),
+        roomId = RoomId(roomId);
 
   @override
-  final String eventId;
+  final EventId eventId;
 
   @override
-  final String roomId;
+  final RoomId roomId;
 
   final DateTime ts;
 
@@ -197,7 +199,7 @@ class _FakeEvent implements Event {
   Event getDisplayEvent(Timeline timeline) => this;
 
   @override
-  String get senderId => '@alice:example.com';
+  UserId get senderId => const UserId('@alice:example.com');
 
   @override
   dynamic noSuchMethod(Invocation invocation) {

@@ -11,6 +11,7 @@ import 'package:substitution/shared/pages/age_gate.dart';
 import 'package:substitution/feed/pages/home.dart';
 import 'package:matrix/matrix.dart';
 import 'package:go_router/go_router.dart';
+import 'package:substitution/shared/utils/matrix_identifiers.dart';
 import 'helpers/integration_test_helper.dart'
     show skipIfNoMatrix, fastWait, settle;
 import 'helpers/patrol_helper.dart' as patrol_helper;
@@ -101,9 +102,9 @@ void main() {
         final rooms = await client.getJoinedRooms();
         final room =
             client.getRoomById(
-              rooms.firstWhere(
-                (id) => client.getRoomById(id)?.name == 'test_general',
-              ),
+              RoomId(rooms.firstWhere(
+                (id) => client.getRoomById(RoomId(id))?.name == 'test_general',
+              )),
             )!;
 
         // 1. Seed root event programmatically
@@ -130,7 +131,7 @@ void main() {
           final replyText = 'Nested Level $i ($timestamp)';
           final replyId = await room.sendEvent(
             {'body': replyText, 'msgtype': MessageTypes.Text},
-            threadRootEventId: threadRootId,
+            threadRootEventId: eventIdOrNull(threadRootId),
             inReplyTo: lastEvent,
           );
           debugPrint('NESTING: Created reply level $i ID: $replyId');

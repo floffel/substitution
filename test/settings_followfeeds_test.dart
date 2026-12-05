@@ -20,7 +20,7 @@ void main() {
     final mockClient = MockClient();
 
     when(() => mockClient.isLogged()).thenReturn(true);
-    when(() => mockClient.userID).thenReturn('@user:matrix.org');
+    when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
     when(
       () => mockClient.homeserver,
     ).thenReturn(Uri.parse('https://matrix.org'));

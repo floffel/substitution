@@ -24,11 +24,11 @@ void main() {
       mockRoom2 = MockRoom();
       mockUser = MockUser();
 
-      when(() => mockUser.id).thenReturn('@user:matrix.org');
+      when(() => mockUser.id).thenReturn(UserId('@user:matrix.org'));
       when(() => mockUser.displayName).thenReturn('Test User');
-      when(() => mockRoom1.id).thenReturn('!room1:matrix.org');
+      when(() => mockRoom1.id).thenReturn(RoomId('!room1:matrix.org'));
       when(() => mockRoom1.name).thenReturn('Room 1');
-      when(() => mockRoom2.id).thenReturn('!room2:matrix.org');
+      when(() => mockRoom2.id).thenReturn(RoomId('!room2:matrix.org'));
       when(() => mockRoom2.name).thenReturn('Room 2');
     });
 
@@ -53,17 +53,17 @@ void main() {
       when(() => event1.relationshipType).thenReturn(null);
       when(() => event2.relationshipType).thenReturn(null);
       when(() => event3.relationshipType).thenReturn(null);
-      when(() => event1.eventId).thenReturn(r'$event1');
-      when(() => event2.eventId).thenReturn(r'$event2');
-      when(() => event3.eventId).thenReturn(r'$event3');
-      when(() => event1.senderId).thenReturn('@user:matrix.org');
-      when(() => event2.senderId).thenReturn('@user:matrix.org');
-      when(() => event3.senderId).thenReturn('@user:matrix.org');
+      when(() => event1.eventId).thenReturn(EventId(r'$event1'));
+      when(() => event2.eventId).thenReturn(EventId(r'$event2'));
+      when(() => event3.eventId).thenReturn(EventId(r'$event3'));
+      when(() => event1.senderId).thenReturn(UserId('@user:matrix.org'));
+      when(() => event2.senderId).thenReturn(UserId('@user:matrix.org'));
+      when(() => event3.senderId).thenReturn(UserId('@user:matrix.org'));
       when(
-        () => mockRoom1.getPowerLevelByUserId('@user:matrix.org'),
+        () => mockRoom1.getPowerLevelByUserId(UserId('@user:matrix.org')),
       ).thenReturn(PowerLevel.admin);
       when(
-        () => mockRoom2.getPowerLevelByUserId('@user:matrix.org'),
+        () => mockRoom2.getPowerLevelByUserId(UserId('@user:matrix.org')),
       ).thenReturn(PowerLevel.admin);
       when(() => event1.room).thenReturn(mockRoom1);
       when(() => event2.room).thenReturn(mockRoom2);
@@ -111,14 +111,14 @@ void main() {
       final adminEvent = MockEvent();
       final lowPowerEvent = MockEvent();
 
-      when(() => adminEvent.senderId).thenReturn('@admin:matrix.org');
-      when(() => lowPowerEvent.senderId).thenReturn('@user:matrix.org');
+      when(() => adminEvent.senderId).thenReturn(UserId('@admin:matrix.org'));
+      when(() => lowPowerEvent.senderId).thenReturn(UserId('@user:matrix.org'));
 
       when(
-        () => mockRoom1.getPowerLevelByUserId('@admin:matrix.org'),
+        () => mockRoom1.getPowerLevelByUserId(UserId('@admin:matrix.org')),
       ).thenReturn(PowerLevel.admin);
       when(
-        () => mockRoom1.getPowerLevelByUserId('@user:matrix.org'),
+        () => mockRoom1.getPowerLevelByUserId(UserId('@user:matrix.org')),
       ).thenReturn(PowerLevel(25));
 
       when(() => adminEvent.room).thenReturn(mockRoom1);
@@ -161,14 +161,14 @@ void main() {
       final adminEvent = MockEvent();
       final lowPowerEvent = MockEvent();
 
-      when(() => adminEvent.senderId).thenReturn('@admin:matrix.org');
-      when(() => lowPowerEvent.senderId).thenReturn('@user:matrix.org');
+      when(() => adminEvent.senderId).thenReturn(UserId('@admin:matrix.org'));
+      when(() => lowPowerEvent.senderId).thenReturn(UserId('@user:matrix.org'));
 
       when(
-        () => mockRoom1.getPowerLevelByUserId('@admin:matrix.org'),
+        () => mockRoom1.getPowerLevelByUserId(UserId('@admin:matrix.org')),
       ).thenReturn(PowerLevel.admin);
       when(
-        () => mockRoom1.getPowerLevelByUserId('@user:matrix.org'),
+        () => mockRoom1.getPowerLevelByUserId(UserId('@user:matrix.org')),
       ).thenReturn(PowerLevel(25));
 
       when(() => adminEvent.room).thenReturn(mockRoom1);

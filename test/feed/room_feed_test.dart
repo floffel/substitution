@@ -20,7 +20,7 @@ void main() {
     setUp(() {
       mockClient = MockClient();
       when(() => mockClient.isLogged()).thenReturn(true);
-      when(() => mockClient.userID).thenReturn('@user:matrix.org');
+      when(() => mockClient.userID).thenReturn(UserId('@user:matrix.org'));
     });
 
     testWidgets('Smoke: HomePage can be instantiated with roomId parameter', (

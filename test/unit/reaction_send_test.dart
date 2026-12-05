@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:matrix/matrix.dart';
 
 import '../helpers/test_helpers.dart';
 
@@ -30,12 +31,12 @@ void main() {
       () async {
         // Arrange
         const emoji = '👍';
-        const eventId = r'$event123';
+        const eventId = EventId(r'$event123');
 
         when(() => mockEvent.eventId).thenReturn(eventId);
         when(
           () => mockRoom.sendReaction(eventId, emoji),
-        ).thenAnswer((_) async => 'reaction_event_id');
+        ).thenAnswer((_) async => const EventId('reaction_event_id'));
 
         // Act
         await mockEvent.room.sendReaction(mockEvent.eventId, emoji);
@@ -51,7 +52,7 @@ void main() {
 
       when(
         () => mockRoom.sendReaction(any(), any()),
-      ).thenAnswer((_) async => 'reaction_event_id');
+      ).thenAnswer((_) async => const EventId('reaction_event_id'));
 
       // Act & Assert
       for (final emoji in emojis) {

@@ -57,7 +57,7 @@ class _RoomPreviewSheetState extends State<RoomPreviewSheet> {
     });
 
     try {
-      Room? room = client.getRoomById(widget.room.id);
+      Room? room = client.getRoomById(RoomId(widget.room.id));
       List<Event> rawEvents;
 
       if (room != null && _joined) {
@@ -97,7 +97,7 @@ class _RoomPreviewSheetState extends State<RoomPreviewSheet> {
 
         // Build a lightweight temporary Room for event construction
         final tempRoom = Room(
-          id: widget.room.id,
+          id: RoomId(widget.room.id),
           client: client,
           membership: Membership.leave,
           prev_batch: resp.end,
