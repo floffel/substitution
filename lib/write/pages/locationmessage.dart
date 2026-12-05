@@ -49,6 +49,11 @@ class LocationMessageWriteState extends State<LocationMessageWrite> {
   // Default to a central location; updated when the user moves the pin or uses GPS
   LatLng _pinLocation = const LatLng(51.5, -0.09);
   bool _locationLoading = false;
+  // MSC3488 asset type: the sender's own position while the pin still is
+  // the GPS fix, a place as soon as the user drops it on the map.
+  bool _pinIsSelf = false;
+  // When the position was known, sent as the MSC3488 timestamp.
+  DateTime? _pinCapturedAt;
   // Null until the platform has answered; the system location button only exists on 17+.
   bool? _systemButtonSupported;
   bool _showSystemButton = false;
@@ -143,6 +148,8 @@ class LocationMessageWriteState extends State<LocationMessageWrite> {
       final newLocation = LatLng(position.latitude, position.longitude);
       setState(() {
         _pinLocation = newLocation;
+        _pinIsSelf = true;
+        _pinCapturedAt = position.timestamp;
         _locationLoading = false;
       });
       _mapController.move(newLocation, 15.0);
@@ -225,6 +232,16 @@ class LocationMessageWriteState extends State<LocationMessageWrite> {
             'msgtype': MessageTypes.Location,
             'body': description,
             'geo_uri': geoUri,
+            // MSC3488: where the position comes from and when it was known.
+            // `geo_uri` stays for clients that never moved to the new
+            // fields, and the asset type tells a reader whether this is a
+            // person or a place.
+            'org.matrix.msc3488.ts':
+                (_pinCapturedAt ?? DateTime.now()).millisecondsSinceEpoch,
+            'org.matrix.msc3488.location': {'uri': geoUri},
+            'org.matrix.msc3488.asset': {
+              'type': _pinIsSelf ? 'm.self' : 'm.pin',
+            },
           },
           threadRootEventId: eventIdOrNull(eventThreadId),
           inReplyTo: currentEvent,
@@ -301,7 +318,11 @@ class LocationMessageWriteState extends State<LocationMessageWrite> {
                     initialCenter: _pinLocation,
                     initialZoom: 13.0,
                     onTap: (tapPosition, point) {
-                      setState(() => _pinLocation = point);
+                      setState(() {
+                        _pinLocation = point;
+                        _pinIsSelf = false;
+                        _pinCapturedAt = DateTime.now();
+                      });
                     },
                   ),
                   children: [
