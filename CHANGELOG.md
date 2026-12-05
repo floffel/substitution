@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-05
+
 ### Added
 - **Polls (MSC3381).** A post can now be a question with answers. The composer
   (`lib/write/pages/pollmessage.dart`) builds the question and its answers and is reachable from
