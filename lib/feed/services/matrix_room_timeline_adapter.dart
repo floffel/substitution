@@ -72,7 +72,12 @@ class MatrixRoomTimelineAdapter implements RoomTimelineAdapter {
   }
 
   static bool _isFeedPost(Event e) {
-    if (e.type != EventTypes.Message) return false;
+    // A poll is its own event type rather than an m.room.message. Its
+    // responses and its end event reference it, so the relationship check
+    // below keeps those out of the feed.
+    if (e.type != EventTypes.Message && e.type != PollEventContent.startType) {
+      return false;
+    }
     final r = e.relationshipType;
     if (r == RelationshipTypes.reference) return false;
     if (r == RelationshipTypes.thread) return false;

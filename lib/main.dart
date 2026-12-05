@@ -14,6 +14,7 @@ import '/write/pages/filemessage.dart';
 import '/write/pages/roomselect.dart';
 import '/write/pages/locationmessage.dart';
 import '/write/pages/voicemessage.dart';
+import '/write/pages/pollmessage.dart';
 import '/write/pages/emotemessage.dart';
 import '/write/pages/stickermessage.dart';
 import '/settings/pages/room_form_page.dart';
@@ -382,6 +383,16 @@ void main() async {
           final String roomId = state.pathParameters['roomid']!;
           return ScaffoldWithNavigation(
             child: VoiceMessageWrite(eventId: eventId, roomId: roomId),
+          );
+        },
+      ),
+      GoRoute(
+        redirect: testRedirect,
+        path: '/poll/:roomid',
+        builder: (contxt, state) {
+          final String roomId = state.pathParameters['roomid']!;
+          return ScaffoldWithNavigation(
+            child: PollMessageWrite(roomId: roomId),
           );
         },
       ),

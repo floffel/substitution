@@ -1,6 +1,7 @@
 import '/post/interfaces/i_event.dart';
 import '/post/widgets/display/file_display_container.dart';
 import '/post/widgets/display/location_display.dart';
+import '/post/widgets/display/poll_display.dart';
 import '/post/widgets/display/reactions_display.dart';
 import '/shared/widgets/mxc_image.dart';
 import '/post/mixins/iconpicker.dart';
@@ -84,7 +85,10 @@ class PostWidgetState extends State<PostWidget> with IconPicker {
     final colorScheme = theme.colorScheme;
     final timestamp = relativeTime(widget.displayEvent.originServerTs);
     final messageType = widget.displayEvent.messageType;
-    final isTextPost = messageType == MessageTypes.Text;
+    // A poll start event carries no `msgtype`, so the SDK reports it as plain
+    // text. It has to be recognised by its event type before that happens.
+    final isPollPost = widget.displayEvent.type == PollEventContent.startType;
+    final isTextPost = messageType == MessageTypes.Text && !isPollPost;
     final isEmotePost = messageType == MessageTypes.Emote;
     final isLocationPost = messageType == MessageTypes.Location;
     final isVoicePost =
@@ -99,6 +103,7 @@ class PostWidgetState extends State<PostWidget> with IconPicker {
     final isBadEncrypted = messageType == MessageTypes.BadEncrypted;
     final isUnsupportedPost =
         !isTextPost &&
+        !isPollPost &&
         !isEmotePost &&
         !isLocationPost &&
         !isVoicePost &&
@@ -323,6 +328,8 @@ class PostWidgetState extends State<PostWidget> with IconPicker {
                         : widget.displayEvent.body,
               ),
             )
+          else if (isPollPost)
+            PollDisplay(event: widget.displayEvent, timeline: widget.timeline)
           else if (isLocationPost)
             Padding(
               padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 0),

@@ -100,6 +100,26 @@ the endpoint that distributor hands out as an ordinary Matrix pusher, and a wake
   flutter_secure_storage brings `tink-android` while UnifiedPush's connector brings `tink`;
   two coordinates, the same classes, and AGP's duplicate-class check fails the build.
 
+### Polls (MSC3381)
+
+Polls ride the matrix SDK's own MSC3381 extension — `Room.startPoll`, `Event.answerPoll`,
+`Event.endPoll`, `Event.getPollResponses` — so the app only owns the two ends: the composer
+(`lib/write/pages/pollmessage.dart`) and the card (`lib/post/widgets/display/poll_display.dart`).
+
+- The SDK speaks **only** the unstable identifiers (`org.matrix.msc3381.poll.start`, and `kind`
+  spelled out as `org.matrix.msc3381.poll.disclosed`). Its helpers `assert` on that event type.
+  A poll written with the stable `m.poll.start` names therefore renders as an unsupported post;
+  supporting both spellings means mapping them in `PollView` *and* in the SDK calls.
+- A poll start is **not** an `m.room.message`, so it has to be whitelisted in
+  `MatrixRoomTimelineAdapter._isFeedPost()` or it never reaches the feed. Its responses and its
+  end event are `m.reference` relations, which that same filter already drops.
+- `Event.messageType` reports `m.text` for a poll (the content carries no `msgtype`), so the
+  event-type check has to happen before the text branch in `PostWidget.build`.
+- Responses are separate events that a paged timeline does not necessarily hold, which is why
+  `PollDisplay` asks `fetchPollResponses()` once per card. The SDK coalesces and caches it.
+- An anonymous (`undisclosed`) poll hides its numbers until it closes; that is the point of the
+  kind, so do not "fix" it by always showing the tally.
+
 ### Web (GitHub Pages) notes
 
 - **E2EE needs vodozemac loaded in every isolate.** `Client.init()` only builds its
@@ -333,6 +353,11 @@ import 'dart:async';
 and use `'key.path'.tr()` in code. `useFallbackTranslations` is enabled, so a key missing from a
 locale renders the English text instead of the raw key. `easy_localization` cannot translate arrays
 — use separate keys (see `intro.tour.*.tip1..tip3`).
+
+Plurals: `.plural()` throws `LateInitializationError` in widget tests, because it reads the
+locale before `EasyLocalization` has loaded its assets (`.tr()` degrades to the raw key and is
+fine). Where a widget has to render a count in a test, pick the CLDR-suffixed key by hand —
+see `PollDisplay._votesLabel()` and `post.poll.open_one`/`open_other`.
 
 ## CI/CD
 

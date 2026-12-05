@@ -41,6 +41,20 @@
             "edit": "Bearbeiten",
             "delete": "Löschen"
         },
+        "poll": {
+            "multiple_hint": "Wähle bis zu {} Antworten.",
+            "vote_button": "Abstimmen",
+            "vote_failed": "Deine Stimme konnte nicht gespeichert werden.",
+            "open_one": "{} Stimme",
+            "open_other": "{} Stimmen",
+            "closed_one": "Beendet - {} Stimme",
+            "closed_other": "Beendet - {} Stimmen",
+            "hidden_hint": "Ergebnisse bleiben verborgen, bis die Umfrage beendet ist.",
+            "end_button": "Umfrage beenden",
+            "end_title": "Diese Umfrage beenden?",
+            "end_body": "Danach kann niemand mehr abstimmen und die Ergebnisse werden für alle sichtbar.",
+            "end_confirm": "Beenden"
+        },
         "reactions": {
             "recent_label": "Häufig verwendet"
         },
@@ -517,6 +531,21 @@
             "send_button": "Send {} file(s)",
             "send_button_empty": "Select files to send"
         },
+        "poll": {
+            "question_label": "Frage",
+            "question_hint": "Was möchtest du fragen?",
+            "answers_label": "Antworten",
+            "answer_hint": "Antwort",
+            "add_answer": "Antwort hinzufügen",
+            "remove_answer": "Antwort entfernen",
+            "anonymous_label": "Anonyme Umfrage",
+            "anonymous_hint": "Ergebnisse bleiben verborgen, bis die Umfrage beendet ist.",
+            "send_button": "Umfrage erstellen",
+            "send_start": "Umfrage wird erstellt...",
+            "send_failed": "Umfrage konnte nicht erstellt werden. Nochmal versuchen?",
+            "send_complete": "Umfrage erstellt!",
+            "needs_input": "Eine Frage und mindestens zwei Antworten nötig."
+        },
         "roomselect": {
             "type_prompt": "Bitte den typ wählen, der gepostet werden soll",
             "room_prompt": "Bitte den Raum auswählen, in den gepostet werden soll:",
@@ -526,6 +555,7 @@
             "type_location": "Location",
             "type_photo": "Photo / Video",
             "type_sticker": "Sticker",
+            "type_poll": "Umfrage",
             "type_text": "Text",
             "type_voice": "Voice"
         },

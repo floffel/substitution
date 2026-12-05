@@ -10,7 +10,16 @@ import 'package:matrix/matrix.dart';
 import 'package:easy_localization/easy_localization.dart';
 
 /// All supported post types the user can select on the room-select page.
-enum PostType { text, photoVideo, location, voice, document, emote, sticker }
+enum PostType {
+  text,
+  photoVideo,
+  location,
+  voice,
+  document,
+  poll,
+  emote,
+  sticker,
+}
 
 extension PostTypeExtension on PostType {
   String get labelKey {
@@ -25,6 +34,8 @@ extension PostTypeExtension on PostType {
         return 'write.roomselect.type_voice';
       case PostType.document:
         return 'write.roomselect.type_document';
+      case PostType.poll:
+        return 'write.roomselect.type_poll';
       case PostType.emote:
         return 'write.roomselect.type_emote';
       case PostType.sticker:
@@ -44,6 +55,8 @@ extension PostTypeExtension on PostType {
         return Icons.mic_rounded;
       case PostType.document:
         return Icons.attach_file_rounded;
+      case PostType.poll:
+        return Icons.poll_rounded;
       case PostType.emote:
         return Icons.mood_rounded;
       case PostType.sticker:
@@ -63,6 +76,8 @@ extension PostTypeExtension on PostType {
         return '/voice/$roomId';
       case PostType.document:
         return '/document/$roomId';
+      case PostType.poll:
+        return '/poll/$roomId';
       case PostType.emote:
         return '/emote/$roomId';
       case PostType.sticker:

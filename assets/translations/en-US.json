@@ -59,6 +59,20 @@
             "success": "Post deleted.",
             "error": "Could not delete post: {}"
         },
+        "poll": {
+            "multiple_hint": "Choose up to {} answers.",
+            "vote_button": "Vote",
+            "vote_failed": "Could not record your vote.",
+            "open_one": "{} vote",
+            "open_other": "{} votes",
+            "closed_one": "Closed - {} vote",
+            "closed_other": "Closed - {} votes",
+            "hidden_hint": "Results stay hidden until the poll is closed.",
+            "end_button": "Close poll",
+            "end_title": "Close this poll?",
+            "end_body": "Nobody can vote after it is closed, and the results become visible to everyone.",
+            "end_confirm": "Close poll"
+        },
         "reactions": {
             "recent_label": "Frequently used"
         },
@@ -531,6 +545,21 @@
                 "upload_retry": "Retry"
             }
         },
+        "poll": {
+            "question_label": "Question",
+            "question_hint": "What do you want to ask?",
+            "answers_label": "Answers",
+            "answer_hint": "Answer",
+            "add_answer": "Add answer",
+            "remove_answer": "Remove answer",
+            "anonymous_label": "Anonymous poll",
+            "anonymous_hint": "Results stay hidden until the poll is closed.",
+            "send_button": "Create poll",
+            "send_start": "Creating poll...",
+            "send_failed": "Could not create the poll. Retry?",
+            "send_complete": "Poll created!",
+            "needs_input": "Write a question and at least two answers."
+        },
         "roomselect": {
             "type_prompt": "Choose the type of post:",
             "room_prompt": "Choose the room in which you'd like to post:",
@@ -541,7 +570,8 @@
             "type_voice": "Voice",
             "type_document": "Document",
             "type_emote": "Emote",
-            "type_sticker": "Sticker"
+            "type_sticker": "Sticker",
+            "type_poll": "Poll"
         },
         "textmessage": {
             "answer_promt": "Enter your Text:",
