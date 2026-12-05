@@ -254,11 +254,14 @@ holds it, and `LoginPage` draws the provider button from it.
 - **The Pages artifact is self-contained.** `--no-web-resources-cdn` vendors canvaskit/skwasm
   instead of pulling them from `www.gstatic.com`. `flutter_bootstrap.js` keeps the gstatic URL
   as a literal either way, so gate on `"useLocalCanvasKit":true`, never on the URL being absent.
-- **Loading the artifact is a test.** `scripts/web_boot_smoke_test.sh` serves `build/web`
-  Pages-style, loads it in headless Chrome and fails unless the console shows
-  `[BOOT] widget tree mounted` and `[E2EE] vodozemac loaded, encryption enabled`; the Pages
-  job runs it before uploading. Release-build-only startup failures are invisible to
-  `flutter run` (debug completes) and to artifact checks (files are files).
+- **Loading the artifact is a test, for two routes.** `scripts/web_boot_smoke_test.sh` serves
+  `build/web` Pages-style and loads it in headless Chrome, failing unless the console shows
+  `[BOOT] widget tree mounted` and `[E2EE] vodozemac loaded, encryption enabled` on the startup
+  screen and `[OIDC] callback code=YES, error=none` on `/substitution/login-callback?code=…`;
+  the Pages job runs it before uploading. Release-build-only failures are invisible to
+  `flutter run` (debug completes) and to artifact checks (files are files), and the second route
+  exists at all only because `web/404.html` rewrites it — so it is worth loading in the artifact
+  that ships rather than trusting the shim.
 - **Never let Sentry gate startup.** `await SentryFlutter.init(…)` before `runApp` never
   completed in the release web build with an empty DSN, so nothing was ever mounted: the Pages
   deployment sat on the startup screen with no route, no SSO callback and no console output —
@@ -273,6 +276,8 @@ holds it, and `LoginPage` draws the provider button from it.
   `GoRouter(initialLocation: getInitialLocation())` seeds the router from the address bar
   instead of a hardcoded `'/'`. Verified against a served release build: 404 shim →
   `index.html` restore → `[SSO] callback token=YES, hs=http://localhost:8008` → token login.
+  The rewrite keeps the query (`~and~` escaping and all), which is also why OIDC callbacks
+  survive it; the smoke test above now asserts that half.
 - **`assets/translations/<lang>.json` 404s are expected noise.** With
   `useFallbackTranslations` on, easy_localization also loads the bare language file (it asks
   for `de.json` even though only `de-DE.json` ships) and swallows the miss on purpose. Do not

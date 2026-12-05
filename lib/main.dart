@@ -133,10 +133,19 @@ Future<void> performSsoLoginFromUri(Client client, Uri uri) async {
 /// `loginToken`, an OIDC one with a `code` and the `state` it has to be
 /// checked against. They share the route because the OS and the browser both
 /// hand the URL to whatever owns `/login-callback`.
-Future<void> performLoginFromUri(Client client, Uri uri) =>
-    OidcLogin.handles(uri)
-        ? OidcLogin(client).finish(uri)
-        : performSsoLoginFromUri(client, uri);
+Future<void> performLoginFromUri(Client client, Uri uri) {
+  // Which of the two the URI is decides everything about what happens next,
+  // and on web the console is the only place any of it can be read. The
+  // values stay out of the log, as they do in the SSO marker: a code is a
+  // credential while it is still fresh.
+  if (!OidcLogin.handles(uri)) return performSsoLoginFromUri(client, uri);
+  final query = uri.queryParameters;
+  debugPrint(
+    '[OIDC] callback code=${query['code'] != null ? 'YES' : 'NO'}, '
+    'error=${query['error'] ?? 'none'}',
+  );
+  return OidcLogin(client).finish(uri);
+}
 
 void main() async {
   // Check if we are running in an integration test environment

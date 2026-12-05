@@ -12,8 +12,9 @@
 #
 # Serves the artifact the way GitHub Pages does (under its base path, unknown
 # paths answered with the 404.html shim) so what is tested is what gets
-# deployed, then greps the browser console for the markers the app prints when
-# it comes up.
+# deployed, then greps the browser console for the markers the app prints. Two
+# routes are loaded: the startup screen, and the sign-in callback, which exists
+# at all only because that shim rewrites it.
 #
 # Usage:
 #   scripts/web_boot_smoke_test.sh [path/to/build/web]
@@ -118,59 +119,93 @@ url="http://127.0.0.1:${port}${BASE_HREF}"
 echo "Serving $WEB_DIR at $url"
 
 # ---------------------------------------------------------------------------
-# Load it, and read the console
+# Load a route and read the console
 # ---------------------------------------------------------------------------
-"$chrome" \
-    --headless=new \
-    --no-sandbox \
-    --disable-gpu \
-    --disable-dev-shm-usage \
-    --no-first-run \
-    --no-default-browser-check \
-    --user-data-dir="$workdir/profile" \
-    --enable-logging=stderr \
-    --v=0 \
-    "$url" >"$log" 2>&1 &
-chrome_pid=$!
 
-# Chrome exits once the page has loaded; the markers arrive on the console
-# before that, so poll for them and stop as soon as the set is complete.
-deadline=$(( $(date +%s) + TIMEOUT_SECS ))
-while (( $(date +%s) < deadline )); do
-    complete=1
-    for marker in "${markers[@]}"; do
-        grep -qF -- "$marker" "$log" 2>/dev/null || { complete=0; break; }
+# Prints the markers a log does not contain, one per line.
+missing_markers() {
+    local log="$1" marker
+    shift
+    for marker in "$@"; do
+        grep -qF -- "$marker" "$log" 2>/dev/null || printf '%s\n' "$marker"
     done
-    (( complete )) && break
-    if ! kill -0 "$chrome_pid" 2>/dev/null; then
-        sleep 2   # let the log flush before calling it a failure
-        break
+}
+
+# Loads one URL in headless Chrome and waits until the page has logged every
+# marker it owes. Chrome quits by itself once a page has settled, so the
+# deadline is a ceiling rather than a sleep; the pause after it dies lets the
+# log flush, because the last console line can land after the exit.
+load_and_wait() {
+    local url="$1" log="$2" profile="$3"
+    shift 3
+    local deadline=$(( $(date +%s) + TIMEOUT_SECS ))
+
+    "$chrome" \
+        --headless=new \
+        --no-sandbox \
+        --disable-gpu \
+        --disable-dev-shm-usage \
+        --no-first-run \
+        --no-default-browser-check \
+        --user-data-dir="$workdir/$profile" \
+        --enable-logging=stderr \
+        --v=0 \
+        "$url" >"$log" 2>&1 &
+    chrome_pid=$!
+
+    while (( $(date +%s) < deadline )); do
+        [[ -z "$(missing_markers "$log" "$@")" ]] && break
+        kill -0 "$chrome_pid" 2>/dev/null || { sleep 2; break; }
+        sleep 1
+    done
+
+    kill "$chrome_pid" 2>/dev/null || true
+    wait "$chrome_pid" 2>/dev/null || true
+    chrome_pid=""
+}
+
+# Reports against a loaded route. The page's own console is the diagnosis;
+# Chrome's chatter around it is not.
+report() {
+    local label="$1" log="$2"
+    shift 2
+    local missing chatter
+    missing="$(missing_markers "$log" "$@")"
+    if [[ -z "$missing" ]]; then
+        echo "OK: all $# markers"
+        return
     fi
-    sleep 1
-done
-
-kill "$chrome_pid" 2>/dev/null || true
-wait "$chrome_pid" 2>/dev/null || true
-chrome_pid=""
-
-missing=()
-for marker in "${markers[@]}"; do
-    grep -qF -- "$marker" "$log" 2>/dev/null || missing+=("$marker")
-done
-
-if [[ ${#missing[@]} -gt 0 ]]; then
-    echo "::error::the web build never reported a healthy boot" >&2
-    for marker in "${missing[@]}"; do echo "  missing console marker: $marker" >&2; done
-    # Chrome's own chatter is not the diagnosis; the page's console is.
+    failures=1
+    echo "::error::$label" >&2
+    while IFS= read -r marker; do
+        echo "  missing console marker: $marker" >&2
+    done <<<"$missing"
     echo "--- console messages of the page (last 40) ---" >&2
-    console_lines="$(grep -o 'CONSOLE[^(]*\"[^\"]*\"' "$log" 2>/dev/null | tail -n 40)"
-    if [[ -n "$console_lines" ]]; then
-        echo "$console_lines" >&2
+    chatter="$(grep -o 'CONSOLE[^(]*"[^"]*"' "$log" 2>/dev/null | tail -n 40)"
+    if [[ -n "$chatter" ]]; then
+        echo "$chatter" >&2
     else
         echo "(the page logged nothing; the tail of the chrome log:)" >&2
         tail -n 20 "$log" >&2
     fi
-    exit 1
-fi
+}
 
-echo "Boot markers found: ${#markers[@]}/${#markers[@]}"
+failures=0
+
+load_and_wait "$url" "$workdir/boot.log" profile-boot "${markers[@]}"
+report "the web build never reported a healthy boot" "$workdir/boot.log" "${markers[@]}"
+
+# A sign-in callback is a route Pages does not have. It exists only because
+# 404.html rewrites the URL back onto index.html and because the query survives
+# that rewrite -- and a callback that never reaches its handler looks exactly
+# like a healthy build until somebody tries to sign in, which is how this
+# project lost the SSO round trip once. Loading it here proves the shipped
+# artifact routes it; the handler then refuses the callback, which is the
+# honest answer to a code that was never asked for.
+callback_url="${url}login-callback?code=smoke-code&state=smoke-state"
+callback_marker='[OIDC] callback code=YES, error=none'
+load_and_wait "$callback_url" "$workdir/callback.log" profile-callback "$callback_marker"
+report "the sign-in callback never reached the OIDC handler" "$workdir/callback.log" "$callback_marker"
+
+(( failures )) && exit 1
+echo "Every route reported what it owes."

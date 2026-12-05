@@ -56,7 +56,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Web boot smoke test.** `scripts/web_boot_smoke_test.sh` serves the built artifact the way
   GitHub Pages does and fails unless headless Chrome reports the app's own `[BOOT]` and `[E2EE]`
   console markers. A file listing proves a build shipped; only loading it proves the app starts.
-  Wired into the Pages job before the artifact is uploaded.
+  Wired into the Pages job before the artifact is uploaded. It now loads the sign-in callback
+  route as well, which exists on Pages only because the 404 shim rewrites it: the artifact has
+  to report `[OIDC] callback code=YES, error=none` there, so a callback that never reaches its
+  handler fails the deployment instead of meeting a user.
 - **Native OIDC login (MSC2964, MSC2966).** The app can now log into a homeserver that hands
   authentication to an identity provider, which it previously could not do at all: such a server
   answers `GET /_matrix/client/v1/auth_metadata` with its provider's OAuth metadata and offers
