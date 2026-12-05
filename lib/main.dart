@@ -31,6 +31,7 @@ import '/shared/services/theme_service.dart';
 import '/shared/services/connectivity_service.dart';
 import '/shared/services/loading_service.dart';
 import '/shared/services/crypto_backend.dart';
+import '/shared/services/secure_storage_backend.dart';
 import '/shared/services/substitution_service.dart';
 import '/shared/theme/app_theme.dart';
 
@@ -670,6 +671,10 @@ void main() async {
     matrixDatabase = await MatrixSdkDatabase.init(
       "Substitution",
       database: database,
+      // Access token, SSSS cache and Olm account also land in the keystore, so a
+      // wiped or corrupt database does not cost the session or the device's
+      // crypto identity. Best effort: see SecureStorageBackend.
+      secureStorage: SecureStorageBackend.forDatabase(),
     );
   } else {
     // Web support: use default (IndexedDB)
