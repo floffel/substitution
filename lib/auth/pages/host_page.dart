@@ -67,9 +67,16 @@ class _HostPageState extends State<HostPage> {
       // Android 17 blocks LAN traffic without ACCESS_LOCAL_NETWORK, so ask before the first
       // request to a homeserver that lives on the user's own network.
       await LocalNetworkPermission.requestIfNeeded(uri);
-      final (_, _, loginFlows, _) = await client.checkHomeserver(uri);
+      // The fourth field is the OIDC provider metadata, which a homeserver
+      // that delegates its login answers and every other server does not.
+      // Such a server offers no password flow, so without this the app would
+      // sit there with no way in at all.
+      final (_, _, loginFlows, authMetadata) = await client.checkHomeserver(uri);
       if (!mounted) return false;
-      context.read<AuthState>().setLoginFlows(loginFlows);
+      final authState = context.read<AuthState>();
+      authState
+        ..setLoginFlows(loginFlows)
+        ..setAuthMetadata(authMetadata);
       context.pop();
       return true;
     } catch (e) {

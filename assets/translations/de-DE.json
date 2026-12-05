@@ -497,6 +497,7 @@
         },
         "login": {
             "loading": "Du wirst eingeloggt...",
+            "oidc_failed": "Anmeldung konnte nicht gestartet werden: {}",
             "header": "Login",
             "body": "Bitte logge dich mit deinen Benutzerdaten ein.",
             "inputs": {

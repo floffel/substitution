@@ -57,6 +57,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   GitHub Pages does and fails unless headless Chrome reports the app's own `[BOOT]` and `[E2EE]`
   console markers. A file listing proves a build shipped; only loading it proves the app starts.
   Wired into the Pages job before the artifact is uploaded.
+- **Native OIDC login (MSC2964, MSC2966).** The app can now log into a homeserver that hands
+  authentication to an identity provider, which it previously could not do at all: such a server
+  answers `GET /_matrix/client/v1/auth_metadata` with its provider's OAuth metadata and offers
+  no password flow to fall back on. `checkHomeserver()` already returned that metadata and the
+  app dropped it on the floor; it now reaches `AuthState`, and the login page draws the provider
+  button from it. `package:matrix` speaks the protocol — registration, PKCE, the token exchange,
+  refresh, revocation — so `lib/auth/oidc_login.dart` holds only what an SDK cannot: the
+  registered client and the `state` and code verifier that have to survive a trip through a
+  browser in which this app may be unloaded or killed. The saved `state` is compared before a
+  single byte goes out, and the round trip is discarded whichever way the exchange ends, because
+  a code can only be spent once. Web and native callbacks keep sharing `/login-callback`, with
+  `performLoginFromUri()` choosing between a `loginToken` and a `code`.
+  Not covered end to end: that needs a server running Matrix Authentication Service, which this
+  repo's Synapse does not.
 
 ### Changed
 - **matrix 19.0.0, and the typed identifiers that come with it.** `RoomId`, `EventId`, `UserId`,
@@ -77,11 +91,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shared with the chat bubbles that used to draw one by hand.
 
 ### Tests
-- 440 tests, up from 381: poll parsing, tallying and both identifier families
+- 456 tests, up from 381: poll parsing, tallying and both identifier families
   (`test/unit/poll_view_test.dart`), the events a vote and a close write
   (`test/unit/poll_actions_test.dart`), the poll card including a live vote, a multiple choice
   vote and a closed poll (`test/post/poll_display_test.dart`), the delayed send request and its
-  fallbacks (`test/unit/delayed_send_test.dart`), the recent emoji ranking and row, and the
+  fallbacks (`test/unit/delayed_send_test.dart`), the OIDC round trip and the state check that
+  guards it (`test/unit/oidc_login_test.dart`), the recent emoji ranking and row, and the
   keystore backend.
 - `createMockRoom()` now hands every mock room a client with empty account data. Widgets reach
   the client through their room, so a room without one used to blow up as soon as a widget

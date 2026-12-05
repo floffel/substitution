@@ -11,6 +11,7 @@ import 'package:easy_localization/easy_localization.dart';
 import '/shared/platform/web_helpers.dart';
 
 import '/auth/auth_state.dart';
+import '/auth/oidc_login.dart';
 
 // Define a custom Form widget.
 class LoginPage extends StatefulWidget {
@@ -27,6 +28,7 @@ class _LoginPageState extends State<LoginPage> {
   final passwordController = TextEditingController();
   late final Client _client;
   bool _obscurePassword = true;
+  bool _startingOidc = false;
 
   @override
   void initState() {
@@ -148,6 +150,33 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  /// Hands the user to the homeserver's account provider for the duration of
+  /// the sign-in. Nothing comes back from this on web: the browser navigates
+  /// away and returns to `/login-callback`, where the code is exchanged.
+  Future<void> loginOidc() async {
+    setState(() => _startingOidc = true);
+    var handingOver = false;
+    try {
+      final uri = await OidcLogin(_client).start();
+      if (kIsWeb) {
+        windowLocationAssign(uri.toString());
+        handingOver = true;
+      } else if (!await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      )) {
+        throw Exception('Could not launch $uri');
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('auth.login.oidc_failed'.tr(args: ['$e']))),
+        );
+      }
+    }
+    if (!handingOver && mounted) setState(() => _startingOidc = false);
+  }
+
   @override
   void dispose() {
     usernameController.dispose();
@@ -162,6 +191,9 @@ class _LoginPageState extends State<LoginPage> {
     final authState = context.watch<AuthState>();
     final hasPassword = authState.hasPasswordFlow;
     final ssoProviders = authState.ssoProviders;
+    // A delegated server names no provider ids, so the issuer is the most
+    // specific thing a button can be labelled with.
+    final oidcIssuer = authState.authMetadata?.issuer;
 
     return SingleChildScrollView(
       child: Column(
@@ -246,7 +278,7 @@ class _LoginPageState extends State<LoginPage> {
           ],
 
           // SSO buttons
-          if (ssoProviders.isNotEmpty) ...[
+          if (ssoProviders.isNotEmpty || oidcIssuer != null) ...[
             if (hasPassword) ...[
               const SizedBox(height: 16),
               Row(
@@ -285,6 +317,34 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
             ),
+
+            // The MSC2964 round trip, which a server that delegates its
+            // login offers instead of any of the flows above.
+            if (oidcIssuer != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const Key('oidcLoginButton'),
+                    icon: _startingOidc
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.verified_user_outlined),
+                    label: Text(
+                      'auth.login.buttons.sso_label'.tr(
+                        args: [oidcIssuer.host],
+                      ),
+                    ),
+                    onPressed: _startingOidc ? null : loginOidc,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ],
       ),

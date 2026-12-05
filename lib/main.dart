@@ -1,5 +1,6 @@
 import '/auth/auth.dart';
 import '/auth/auth_state.dart';
+import '/auth/oidc_login.dart';
 import '/auth/pages/introduction_page.dart';
 import '/feed/feed.dart';
 import '/post/post.dart';
@@ -125,6 +126,17 @@ Future<void> performSsoLoginFromUri(Client client, Uri uri) async {
       );
   debugPrint('[SSO] Login successful');
 }
+
+/// The sign-in a callback URI asks for.
+///
+/// Two round trips land on the same route: an SSO redirect comes back with a
+/// `loginToken`, an OIDC one with a `code` and the `state` it has to be
+/// checked against. They share the route because the OS and the browser both
+/// hand the URL to whatever owns `/login-callback`.
+Future<void> performLoginFromUri(Client client, Uri uri) =>
+    OidcLogin.handles(uri)
+        ? OidcLogin(client).finish(uri)
+        : performSsoLoginFromUri(client, uri);
 
 void main() async {
   // Check if we are running in an integration test environment
@@ -516,7 +528,7 @@ void main() async {
           final client = Provider.of<Client>(context, listen: false);
           return Scaffold(
             body: FutureBuilder<void>(
-              future: performSsoLoginFromUri(client, state.uri),
+              future: performLoginFromUri(client, state.uri),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.done) {
                   final theme = Theme.of(context);
@@ -765,7 +777,7 @@ void main() async {
       // avoid any BuildContext/Provider dependency inside the route builder.
       if (routePath == '/login-callback') {
         try {
-          await performSsoLoginFromUri(client, uri);
+          await performLoginFromUri(client, uri);
           final navContext = rootNavigatorKey.currentContext;
           if (navContext != null && navContext.mounted) {
             await showStartroomDialog(navContext, client);

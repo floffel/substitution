@@ -507,6 +507,7 @@
         },
         "login": {
             "loading": "Logging you in...",
+            "oidc_failed": "Could not start sign-in: {}",
             "header": "Login",
             "body": "Please login with your credentials.",
             "inputs": {

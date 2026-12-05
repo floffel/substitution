@@ -1,3 +1,5 @@
+import '/auth/oidc_login.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:matrix/matrix.dart';
 
@@ -32,10 +34,26 @@ class SsoProvider {
 /// consumed by [LoginPage] to render only the login options the server supports.
 class AuthState extends ChangeNotifier {
   List<LoginFlow>? _loginFlows;
+  GetAuthMetadataResponse? _authMetadata;
 
   /// The raw login flows returned by the homeserver, or null before
   /// [checkHomeserver] has been called.
   List<LoginFlow>? get loginFlows => _loginFlows;
+
+  /// The OIDC provider metadata of the homeserver, or null when it answered
+  /// no `/_matrix/client/v1/auth_metadata` — which is every homeserver that
+  /// still authenticates by itself.
+  GetAuthMetadataResponse? get authMetadata => _authMetadata;
+
+  /// Whether the homeserver hands login to an OIDC provider, so the only way
+  /// in is the browser round trip of [OidcLogin].
+  bool get hasOidcLogin => OidcLogin.offered(_authMetadata);
+
+  /// Updates the discovered OIDC metadata and notifies listeners.
+  void setAuthMetadata(GetAuthMetadataResponse? metadata) {
+    _authMetadata = metadata;
+    notifyListeners();
+  }
 
   /// Updates the login flows and notifies listeners.
   void setLoginFlows(List<LoginFlow> flows) {
@@ -46,6 +64,7 @@ class AuthState extends ChangeNotifier {
   /// Clears all state, e.g. when the user navigates back to pick a different server.
   void clear() {
     _loginFlows = null;
+    _authMetadata = null;
     notifyListeners();
   }
 

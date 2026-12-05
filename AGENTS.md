@@ -164,6 +164,39 @@ The text composer holds a post back for five seconds and offers `Undo`
   current versions — it is computed from that ceiling and
   `msc4140_max_delayed_events_per_user`.
 
+### Native OIDC login (MSC2964, MSC2966)
+
+A homeserver that delegates authentication answers `GET /_matrix/client/v1/auth_metadata` with
+its provider's OAuth metadata and offers **no password flow**, so the app cannot log into it at
+all without this: `checkHomeserver()` returns the metadata as its fourth field, `AuthState`
+holds it, and `LoginPage` draws the provider button from it.
+`lib/auth/oidc_login.dart` (`OidcLogin`) is the app's half.
+
+- **The SDK has the protocol; the app has the round trip.** Discovery, registration, PKCE, the
+  token exchange, refresh and revocation are all `package:matrix` (`getAuthMetadata`,
+  `registerOidcClient`, `initOidcLoginSession`, `oidcLogin`, and `logout()` + the soft-logout
+  refresh, which revoke and rotate on their own). What the SDK cannot do is remember a login
+  across a browser it may be killed inside, so the registered client and the `state` + code
+  verifier live in shared preferences (`OidcLogin.pendingKey`, `clientKey`) until the callback
+  lands.
+- **`state` is compared before anything is sent.** A code the app did not ask for is somebody
+  else's code. The saved round trip is deleted whichever way the exchange goes: a code is
+  single use, so keeping it only invites a retry that cannot succeed.
+- **The three SDK calls are methods on `OidcLogin`** (`registerClient`, `openSession`,
+  `exchangeCode`) because they are MSC *extensions*, which sit outside `Client`'s method table
+  and cannot be stubbed from a test. Do not inline them back.
+- **Redirect URIs are the fiddly part.** Web must be https and stay on the deployed page
+  (base path included, exactly like the SSO callback), and MSC2966 requires every registered
+  URI to share `client_uri`'s host — hence `clientUri()` is the deployment on web and the
+  project URL on native, not one constant. Native uses the `substitution://` scheme the OS
+  already routes back in.
+- **Both callbacks share `/login-callback`.** `performLoginFromUri()` in `main.dart` picks:
+  `state` + `code` (or `state` + `error`) is OIDC, `loginToken` is SSO.
+- Nothing here runs while `OidcLogin.offered()` is false, which is the answer from every
+  server that has not delegated its auth — including the CI Synapse and matrix.org. There is
+  therefore no end-to-end coverage of the flow in this repo; standing up Matrix Authentication
+  Service next to Synapse (`experimental_features.msc3861`) is the way to change that.
+
 ### Web (GitHub Pages) notes
 
 - **E2EE needs vodozemac loaded in every isolate.** `Client.init()` only builds its
