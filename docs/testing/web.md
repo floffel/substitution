@@ -86,6 +86,23 @@ starts and public rooms work, but every encrypted room fails to decrypt — the 
 `[E2EE] Could not load vodozemac` instead. Bumping `vodozemac` in `pubspec.lock` also means
 adding the new digest to that script.
 
+### Boot Smoke Test
+
+`scripts/web_boot_smoke_test.sh` serves `build/web` the way GitHub Pages does (under
+`/substitution/`, unknown paths answered with the `404.html` shim), loads it in headless
+Chrome and fails unless the browser console shows the markers the app prints when it comes
+up (`[BOOT] widget tree mounted`, `[E2EE] vodozemac loaded, encryption enabled`). Run it
+after any change to startup, the crypto backend or the Pages build flags:
+
+```bash
+flutter build web --wasm --base-href /substitution/ --release --no-web-resources-cdn
+scripts/web_boot_smoke_test.sh          # CHROME_EXECUTABLE=... to pick a browser
+```
+
+The Pages job runs it before uploading the artifact. It exists because a release build that
+never mounts looks exactly like a successful build: `flutter run` uses debug builds, which
+complete, and the artifact checks only look at files.
+
 ### E2EE Coverage
 
 `integration_test/e2ee_roundtrip_with_matrix_test.dart` logs in as `testuser1` and

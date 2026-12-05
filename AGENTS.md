@@ -106,6 +106,11 @@ entries DEFLATE-compressed, so a zip-offset-only check would inspect nothing).
 - **The Pages artifact is self-contained.** `--no-web-resources-cdn` vendors canvaskit/skwasm
   instead of pulling them from `www.gstatic.com`. `flutter_bootstrap.js` keeps the gstatic URL
   as a literal either way, so gate on `"useLocalCanvasKit":true`, never on the URL being absent.
+- **Loading the artifact is a test.** `scripts/web_boot_smoke_test.sh` serves `build/web`
+  Pages-style, loads it in headless Chrome and fails unless the console shows
+  `[BOOT] widget tree mounted` and `[E2EE] vodozemac loaded, encryption enabled`; the Pages
+  job runs it before uploading. Release-build-only startup failures are invisible to
+  `flutter run` (debug completes) and to artifact checks (files are files).
 - **Never let Sentry gate startup.** `await SentryFlutter.init(…)` before `runApp` never
   completed in the release web build with an empty DSN, so nothing was ever mounted: the Pages
   deployment sat on the startup screen with no route, no SSO callback and no console output —

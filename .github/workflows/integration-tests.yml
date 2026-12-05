@@ -1463,6 +1463,13 @@ jobs:
       - name: 'Copy 404.html for SPA routing'
         run: cp web/404.html build/web/404.html
 
+      - name: 'Smoke test the boot'
+        # A file listing proves a build shipped; only loading it proves the app starts.
+        # Serves the artifact the way Pages does and fails if the widget tree never
+        # mounts or the crypto backend never loads — which is how the last two silent
+        # regressions in this job would have been caught before deploying.
+        run: scripts/web_boot_smoke_test.sh
+
       - name: 'Upload web build artifact'
         uses: actions/upload-pages-artifact@v5
         with:

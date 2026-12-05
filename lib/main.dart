@@ -942,6 +942,14 @@ class _SubstitutionAppState extends State<SubstitutionApp> {
     super.initState();
     _setupVerificationListener();
     _setupNotificationNavigation();
+
+    // The one line that proves this widget tree drew a frame.
+    // scripts/web_boot_smoke_test.sh loads the built Pages artifact in headless
+    // Chrome and fails when it is missing: the release build once sat on the
+    // startup screen forever with the UI never mounted, and nothing said so.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      debugPrint('[BOOT] widget tree mounted');
+    });
   }
 
   @override
