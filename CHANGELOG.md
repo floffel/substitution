@@ -7,6 +7,72 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Polls (MSC3381).** A post can now be a question with answers. The composer
+  (`lib/write/pages/pollmessage.dart`) builds the question and its answers and is reachable from
+  the post-type chooser; the card (`lib/post/widgets/display/poll_display.dart`) tallies the
+  votes, lets a voter change their mind, and closes the poll for its creator or a moderator.
+  Anonymous (`undisclosed`) polls keep their numbers to themselves until they close, which is the
+  whole reason to choose that kind. `lib/post/models/poll_view.dart` parses the event defensively:
+  the content comes from another homeserver, so a poll that fails to parse is dropped instead of
+  half-rendered. The reader handles multiple-choice polls and polls written by other clients; the
+  composer sends single-choice ones, anonymous by default. Two things outside the feature had to
+  give: the feed keeps only `m.room.message` events, and a poll is its own event type
+  (`MatrixRoomTimelineAdapter._isFeedPost`); and `Event.messageType` reports a poll as plain text,
+  because the content carries no `msgtype`, so the type check happens before the text branch.
+- **Undo send (MSC4140).** The text composer holds a post back for five seconds and offers
+  `Undo`, which cancels it before the homeserver lets it out. The SDK's MSC4140 support cancels,
+  restarts and lists scheduled events but only *sends* state events with a delay, so the message
+  endpoint lives in `lib/shared/services/delayed_send.dart`. Encrypted rooms are never delayed —
+  the payload has to be encrypted at send time — and every failure (no capability flag, refused
+  request, missing `delay_id`, network error) falls back to an immediate send.
+- **Frequently used emojis.** The reaction picker opens with the account's own most-used emojis
+  above the grid, from `io.element.recent_emoji` account data. That is account data rather than
+  device storage, so the same row appears on the user's other devices and in Element.
+- **UnifiedPush (Android, Linux).** Push now goes through a distributor the user chose (ntfy,
+  Conversations, their own) instead of nowhere: the endpoint it hands out becomes an ordinary
+  Matrix pusher with `event_id_only`, and a wake-up runs `oneShotSync()`, so the notification
+  still comes from the SDK's push rules and never from whatever the gateway decided to say. No
+  Firebase anywhere in the app. Settings → Preferences shows which distributor is in charge.
+- **Session and Olm account in the keystore.** `SecureStorageBackend`
+  (`lib/shared/services/secure_storage_backend.dart`) mirrors the access token, the SSSS cache
+  and the Olm account into the platform keystore (Android/iOS/desktop; a no-op on web), wired
+  into `MatrixSdkDatabase.init`.
+- **Dehydrated devices (MSC3814).** `enableDehydratedDevices: true` lets the homeserver hold a
+  device account for a session that is asleep, so to-device traffic — room keys above all — is
+  waiting on the next wake-up instead of being lost. The SDK runs the setup at the end of crypto
+  bootstrap, which is also where both SSSS paths live, so there is nothing to call by hand.
+- **Late-decryption redraw.** `onDecryptedTimelineEvent` listeners in the feed, the chat page
+  and `SubstitutionService` redraw a room when a room key arrives after its event, instead of
+  leaving an undecryptable placeholder until the next sync.
+- **MSC3488 location fields.** Location posts now carry `org.matrix.msc3488.ts`,
+  `org.matrix.msc3488.location` and `org.matrix.msc3488.asset`, so a reader can tell a person's
+  own position (`m.self`) from a dropped pin (`m.pin`) and when the position was known.
+  `geo_uri` stays for clients that never moved to the new fields.
+- **Web boot smoke test.** `scripts/web_boot_smoke_test.sh` serves the built artifact the way
+  GitHub Pages does and fails unless headless Chrome reports the app's own `[BOOT]` and `[E2EE]`
+  console markers. A file listing proves a build shipped; only loading it proves the app starts.
+  Wired into the Pages job before the artifact is uploaded.
+
+### Changed
+- **matrix 19.0.0, and the typed identifiers that come with it.** `RoomId`, `EventId`, `UserId`,
+  `DeviceId` and `RoomAlias` are now extension types over `String`, which the compiler uses to
+  keep a room id out of a user id. 253 call sites across 77 files construct them explicitly;
+  `lib/shared/utils/matrix_identifiers.dart` (`eventIdOrNull`, `roomIdOrNull`) covers the places
+  where a string arrives from a route parameter or shared preferences and has to be rejected
+  rather than guessed at. Also `cached_network_image` 4.1.1, `flutter_map` 8.4.0, `octo_image`
+  2.3.0.
+
+### Tests
+- 414 tests, up from 381: poll parsing and tallying (`test/unit/poll_view_test.dart`), the poll
+  card including a live vote and a closed poll (`test/post/poll_display_test.dart`), the delayed
+  send request and its fallbacks (`test/unit/delayed_send_test.dart`), the recent emoji ranking
+  and row, and the keystore backend.
+- `createMockRoom()` now hands every mock room a client with empty account data. Widgets reach
+  the client through their room, so a room without one used to blow up as soon as a widget
+  looked anything up there.
+
+
 ## [1.12.0] - 2026-12-04
 
 ### Added
