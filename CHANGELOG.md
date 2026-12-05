@@ -38,6 +38,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Matrix pusher with `event_id_only`, and a wake-up runs `oneShotSync()`, so the notification
   still comes from the SDK's push rules and never from whatever the gateway decided to say. No
   Firebase anywhere in the app. Settings → Preferences shows which distributor is in charge.
+- **APNs push (iOS).** iOS will not hand delivery to a distributor the user installed,
+  so push here runs through Apple: `ApnsPushService`
+  (`lib/shared/services/apns_push_service.dart`) registers the device token as an ordinary
+  `event_id_only` pusher against a gateway URL, and a wake-up runs `oneShotSync()` exactly
+  as UnifiedPush does, so the notification still comes from the SDK's push rules. The
+  token and the arriving push cross to Dart over an `art.substitution/apns` channel pair
+  in `ios/Runner/AppDelegate.swift`, which replays a token that landed before anything was
+  listening — registration happens at launch, the client initializes afterwards. The
+  gateway URL is something the user types once, because no MSC lets a homeserver advertise
+  one. `remote-notification` joins `UIBackgroundModes` so a silent push can wake a session
+  that is not running; the `aps-environment` entitlement deliberately stays out of the
+  repository, since an entitlement a provisioning profile does not carry fails every build
+  including CI's, which would make the feature unbuildable to opt into. Without it the app
+  logs one `[Push]` line and keeps polling. Settings → Push now renders a section on iOS
+  instead of nothing, and names which of the two blockers applies: no gateway configured,
+  or notifications turned off for the app in iOS. The UnifiedPush hint that told users
+  their homeserver had to run a gateway speaking UnifiedPush is gone — it never does.
 - **Session and Olm account in the keystore.** `SecureStorageBackend`
   (`lib/shared/services/secure_storage_backend.dart`) mirrors the access token, the SSSS cache
   and the Olm account into the platform keystore (Android/iOS/desktop; a no-op on web), wired
@@ -116,7 +133,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shared with the chat bubbles that used to draw one by hand.
 
 ### Tests
-- 475 tests, up from 381: poll parsing, tallying and both identifier families
+- 487 tests, up from 381: poll parsing, tallying and both identifier families
   (`test/unit/poll_view_test.dart`), the events a vote and a close write
   (`test/unit/poll_actions_test.dart`), the poll card including a live vote, a multiple choice
   vote and a closed poll (`test/post/poll_display_test.dart`), the delayed send request and its
@@ -124,7 +141,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   guards it plus the redirect scheme's relationship to `client_uri` that a provider enforces
   (`test/unit/oidc_login_test.dart`), the account deep links and the SDK's account-action
   misparse they work around (`test/unit/oidc_account_test.dart`), the recent emoji ranking and
-  row, and the keystore backend.
+  row, the keystore backend, and the APNs pusher shape, the gateway address a user is
+  allowed to save and the withdrawal that has to follow a logout
+  (`test/unit/apns_push_service_test.dart`).
   Outside the suite, `scripts/oidc_roundtrip.py` registers, authorizes, logs in, exchanges and
   revokes against a live Matrix Authentication Service, and checks the homeserver hands back the
   device its scope named, then checks that the account page still takes the deep link the app

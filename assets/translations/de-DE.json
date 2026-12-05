@@ -147,7 +147,18 @@
             "disable_title": "Push ausschalten?",
             "disable_body": "Dein Homeserver weckt dieses Gerät nicht mehr. Benachrichtigungen kommen weiterhin, solange die App offen ist, und etwa alle 15 Minuten, wenn nicht.",
             "disabled_toast": "Push ist aus.",
-            "gateway_hint": "Dafür braucht dein Homeserver ein UnifiedPush-Gateway (Sygnal)."
+            "distributor_hint": "Dein Homeserver schickt den Weckruf direkt an den Distributor — installieren musst du dafür nichts.",
+            "gateway_title": "Push-Gateway",
+            "gateway_label": "Gateway-Adresse",
+            "gateway_helper": "Die Adresse des Push-Gateways, an das dein Homeserver sendet — betrieben von dem, der deinen Homeserver hostet. Nur die Adresse zählt; ein eingefügter Pfad wird entfernt.",
+            "gateway_save": "Speichern",
+            "gateway_invalid": "Das ist keine Adresse. Versuch push.example.org.",
+            "gateway_saved": "Push-Gateway gespeichert.",
+            "apns_subtitle_on": "Dein Homeserver weckt dieses Gerät über dein Push-Gateway und Apple. Die Push-Nachricht selbst enthält keinen Nachrichtentext.",
+            "apns_waiting": "Warten auf das Geräte-Token von Apple. Das Gateway ist gespeichert und wird registriert, sobald eines da ist.",
+            "apns_subtitle_off": "iOS liefert Push nur über Apple, und Apple akzeptiert nur ein prüfbares Gateway. Trag die Adresse dieses Gateways ein, um von neuen Beiträgen zu erfahren, wenn die App zu ist.",
+            "apns_denied": "Benachrichtigungen sind für diese App in den iOS-Einstellungen ausgeschaltet, daher kann sie nichts wecken.",
+            "apns_hint": "Dafür braucht es ein Push-Gateway auf deiner Seite mit einem Apple-Schlüssel für diese App. Ohne es pollt die App etwa alle 15 Minuten."
         },
         "legal": {
             "title": "Rechtliches",

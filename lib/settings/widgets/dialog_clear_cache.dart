@@ -3,6 +3,7 @@ import 'package:matrix/matrix.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import '/shared/services/unified_push_service.dart';
+import '/shared/services/apns_push_service.dart';
 
 class DialogClearCache extends StatefulWidget {
   const DialogClearCache({super.key});
@@ -23,9 +24,10 @@ class _DialogClearCacheState extends State<DialogClearCache> {
       final client = Provider.of<Client>(context, listen: false);
       // Logout will clear persisted credentials and local client state
       // A gateway posting at a dead session is retried forever, so the pusher
-              // goes away before the token does.
-              await UnifiedPushService.stop(client);
-              await client.logout();
+      // goes away before the token does.
+      await UnifiedPushService.stop(client);
+      await ApnsPushService.stop(client);
+      await client.logout();
 
       if (!mounted) return;
       // After clearing cache, navigate to root so age-gate/intro flow can re-run

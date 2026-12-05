@@ -54,6 +54,9 @@
 	<array>
 		<string>fetch</string>
 		<string>processing</string>
+		<!-- Lets a silent APNs push wake the process, which is how a push reaches a
+		     session that is not running. See docs/push-gateway.md. -->
+		<string>remote-notification</string>
 	</array>
 	<!-- BGTaskScheduler task identifiers for workmanager background sync -->
 	<key>BGTaskSchedulerPermittedIdentifiers</key>

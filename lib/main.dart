@@ -44,6 +44,7 @@ import '/shared/utils/routing_utils.dart';
 import '/shared/services/notification_service.dart';
 import '/shared/services/background_sync_service.dart';
 import '/shared/services/unified_push_service.dart';
+import '/shared/services/apns_push_service.dart';
 import '/shared/widgets/startup_loading_screen.dart';
 import '/shared/platform/web_helpers.dart';
 
@@ -762,6 +763,10 @@ void main() async {
     // for a device with no distributor, and the safety net when a gateway drops
     // a wake-up call.
     unawaited(UnifiedPushService.start(client));
+    // The iOS equivalent, which cannot go through a distributor: Apple only
+    // delivers to an app it signed. No gateway configured means it stays quiet
+    // and the periodic sync above is what notifies.
+    unawaited(ApnsPushService.start(client));
   }
 
   // Listen for deep links while the app is already running (e.g. SSO callback

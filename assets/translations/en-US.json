@@ -153,7 +153,18 @@
             "disable_title": "Turn push off?",
             "disable_body": "Your homeserver will stop waking this device. Notifications still arrive while the app is open, and roughly every 15 minutes while it is not.",
             "disabled_toast": "Push is off.",
-            "gateway_hint": "Requires a UnifiedPush gateway (Sygnal) on your homeserver."
+            "distributor_hint": "Your homeserver posts the wake-up straight to the distributor, so there is nothing to install on it.",
+            "gateway_title": "Push gateway",
+            "gateway_label": "Gateway address",
+            "gateway_helper": "The address of the push gateway your homeserver posts to, run by whoever hosts your homeserver. Only the address counts; a path you pasted is dropped.",
+            "gateway_save": "Save",
+            "gateway_invalid": "That is not an address. Try push.example.org.",
+            "gateway_saved": "Push gateway saved.",
+            "apns_subtitle_on": "Your homeserver wakes this device through your push gateway and Apple. The push itself carries no message content.",
+            "apns_waiting": "Waiting for Apple to hand out a device token. The gateway is saved and gets registered as soon as one arrives.",
+            "apns_subtitle_off": "iOS delivers push only through Apple, and Apple only accepts a gateway it can check. Enter that gateway's address to hear about new posts while the app is closed.",
+            "apns_denied": "Notifications are turned off for this app in the iOS settings, so nothing can wake it.",
+            "apns_hint": "Needs a push gateway, run by whoever hosts your homeserver, holding an Apple key for this app. Without one the app polls roughly every 15 minutes."
         },
         "legal": {
             "title": "Legal",
