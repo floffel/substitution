@@ -688,6 +688,15 @@ void main() async {
       KeyVerificationMethod.emoji,
       KeyVerificationMethod.numbers,
     },
+    // MSC3814: the homeserver keeps a device account for this session, so
+    // to-device traffic — room keys above all — is waiting here when the app
+    // next wakes up instead of being lost while it slept. The SDK runs the setup
+    // at the end of crypto bootstrap, which is both place this app unlocks SSSS
+    // (cross-signing setup and recovery-key restore), so there is nothing to
+    // call from here. Needs cross-signing, and needs 18.0.1 or newer, which
+    // stopped dropping the dehydrated device when the master key was still
+    // unverified.
+    enableDehydratedDevices: true,
     nativeImplementations:
         kIsWeb
             ? NativeImplementations.dummy
