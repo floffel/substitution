@@ -114,7 +114,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Outside the suite, `scripts/oidc_roundtrip.py` registers, authorizes, logs in, exchanges and
   revokes against a live Matrix Authentication Service, and checks the homeserver hands back the
   device its scope named; `scripts/oidc_stack.sh` starts that server and reads the app's
-  redirect scheme out of source, failing if it has drifted from `client_uri`.
+  redirect scheme out of source, failing if it has drifted from `client_uri`. A CI job
+  (`oidc-flow`) runs that harness on every push, including direct ones to main, and gates the
+  release on it.
 - `createMockRoom()` now hands every mock room a client with empty account data. Widgets reach
   the client through their room, so a room without one used to blow up as soon as a widget
   looked anything up there.

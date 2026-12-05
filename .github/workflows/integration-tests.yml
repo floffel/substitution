@@ -172,6 +172,38 @@ jobs:
         run: ./scripts/test.sh unit --no-docker
 
   # ============================================================================
+  # NATIVE OIDC SIGN-IN (Linux runner, ~2 minutes)
+  # Logs in against a homeserver that delegates authentication to Matrix
+  # Authentication Service. Deliberately not a Flutter job: the SDK's MSC2964
+  # calls cannot be stubbed, so the flow is only proven against a real provider
+  # -- and a runner that needs nothing but Docker catches protocol and policy
+  # drift (a redirect URI a provider refuses, for instance) in about a minute.
+  # It runs on direct pushes to main too, unlike the E2E shards: the app looks
+  # healthy either way until somebody tries to sign in.
+  # ============================================================================
+  oidc-flow:
+    runs-on: ubuntu-latest
+    name: 'OIDC Sign-in Flow'
+    needs: setup
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 'Start the backing database'
+        # The harness would pull this in through depends_on on its own; naming
+        # it here keeps the logs readable when a container rather than the
+        # script is what failed.
+        run: docker compose up -d postgres
+
+      - name: 'Sign in through the delegating homeserver'
+        run: scripts/oidc_stack.sh
+
+      - name: 'Provider and homeserver logs'
+        if: failure()
+        run: docker compose --profile oidc logs --tail 200 mas synapse-oidc
+
+  # ============================================================================
   # WEB TESTS (Linux runner, ~15-20 minutes)
   # Runs two phases: unit/widget tests on Chrome, then integration_test/ on web device.
   # ============================================================================
@@ -955,20 +987,22 @@ jobs:
   all-tests-passed:
     runs-on: ubuntu-latest
     name: 'All Tests Passed'
-    needs: [unit-tests, web-tests, linux-tests, ios-tests, android-tests]
+    needs: [unit-tests, oidc-flow, web-tests, linux-tests, ios-tests, android-tests]
     if: always()
     steps:
       - name: 'Check all jobs passed'
         run: |
-          # unit-tests must always pass. E2E jobs (web/linux/ios/android) may be
-          # 'skipped' on direct pushes to main (basic-tests-only policy); accept
-          # 'success' or 'skipped' for those, fail on 'failure'/'cancelled'.
+          # unit-tests and oidc-flow must always pass. E2E jobs
+          # (web/linux/ios/android) may be 'skipped' on direct pushes to main
+          # (basic-tests-only policy); accept 'success' or 'skipped' for those,
+          # fail on 'failure'/'cancelled'.
           fail=0
           if [ "${{ needs.unit-tests.result }}" != "success" ]; then
             echo "unit-tests did not pass: ${{ needs.unit-tests.result }}"
             fail=1
           fi
           for job_result in \
+            "oidc-flow:${{ needs.oidc-flow.result }}" \
             "web-tests:${{ needs.web-tests.result }}" \
             "linux-tests:${{ needs.linux-tests.result }}" \
             "ios-tests:${{ needs.ios-tests.result }}" \
@@ -982,6 +1016,7 @@ jobs:
           done
           if [ "$fail" -ne 0 ]; then
             echo "  unit-tests:    ${{ needs.unit-tests.result }}"
+            echo "  oidc-flow:     ${{ needs.oidc-flow.result }}"
             echo "  web-tests:     ${{ needs.web-tests.result }}"
             echo "  linux-tests:   ${{ needs.linux-tests.result }}"
             echo "  ios-tests:     ${{ needs.ios-tests.result }}"

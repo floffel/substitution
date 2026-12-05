@@ -481,6 +481,9 @@ GitHub Actions workflow at `.github/workflows/integration-tests.yml`:
   `platforms;android-37`, and every Android shard dies in under a minute.
   Android job — Android 17 uses minor SDK packages, so there is no plain `android-37`
 - Unit + widget tests (no Docker)
+- `oidc-flow`: the native OIDC sign-in against a Matrix Authentication Service (`scripts/oidc_stack.sh`),
+  Docker only, ~2 minutes. It runs on direct pushes to main as well and gates the release, because a
+  provider refusing the app's redirect URI changes nothing the user sees until they sign in.
 - Multi-platform integration tests: Web (Chrome), Linux, iOS, Android — all sharded
 - Automatic retries on flaky platforms (iOS: up to 2 retries)
 - Deployment on version tags (`v*`): Google Play, GitHub Releases, GitHub Pages
