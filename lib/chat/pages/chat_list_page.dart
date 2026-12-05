@@ -90,7 +90,7 @@ class _ChatListPageState extends State<ChatListPage> {
         }
       } else if (lastEvent.type == EventTypes.RoomMember) {
         lastMessageText = 'chat.conversation_started'.tr();
-      } else if (lastEvent.type == PollEventContent.startType) {
+      } else if (PollView.isStartType(lastEvent.type)) {
         // The question lives in the poll start content, not in `body`, which a
         // poll does not carry.
         final question = PollView.fromContent(lastEvent.content)?.question;

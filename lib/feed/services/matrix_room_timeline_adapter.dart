@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:matrix/matrix.dart';
 
 import '/shared/services/matrix_server_capabilities.dart';
+import '/post/models/poll_view.dart';
 import 'feed_candidate.dart';
 import 'room_timeline_adapter.dart';
 
@@ -75,7 +76,7 @@ class MatrixRoomTimelineAdapter implements RoomTimelineAdapter {
     // A poll is its own event type rather than an m.room.message. Its
     // responses and its end event reference it, so the relationship check
     // below keeps those out of the feed.
-    if (e.type != EventTypes.Message && e.type != PollEventContent.startType) {
+    if (e.type != EventTypes.Message && !PollView.isStartType(e.type)) {
       return false;
     }
     final r = e.relationshipType;

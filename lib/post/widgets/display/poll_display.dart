@@ -1,4 +1,5 @@
 import '/post/models/poll_view.dart';
+import '/post/services/poll_actions.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -21,18 +22,25 @@ class PollDisplay extends StatefulWidget {
 }
 
 class _PollDisplayState extends State<PollDisplay> {
-  /// Answers the voter has tapped but not sent yet. Only used by multiple
-  /// choice polls; single choice ones vote on tap.
-  Set<String> _selected = {};
+  /// Answers the voter has tapped but not sent yet, or null while they have
+  /// not touched a multiple choice answer. Single choice polls vote on tap and
+  /// never use this.
+  Set<String>? _draft;
   bool _sending = false;
 
   Room get _room => widget.event.room;
 
   Client get _client => _room.client;
 
-  bool get _isPollStart => widget.event.type == PollEventContent.startType;
+  bool get _isPollStart => PollView.isStartType(widget.event.type);
 
   Timeline? get _timeline => widget.timeline;
+
+  /// The draft vote of a multiple choice poll. It starts out as the answers
+  /// already on record, because a response event replaces the whole set rather
+  /// than adding to it.
+  Set<String> _openDraft(Map<String, Set<String>> responses) =>
+      _draft ??= Set.of(responses[_client.userID] ?? const <String>{});
 
   @override
   void initState() {
@@ -45,9 +53,16 @@ class _PollDisplayState extends State<PollDisplay> {
   /// Responses live as separate events, which a paged timeline does not always
   /// hold. The SDK coalesces and caches the request, so this is cheap even when
   /// every poll on the feed asks for it.
+  ///
+  /// This asks the timeline directly instead of calling the SDK's
+  /// `fetchPollResponses`, which asserts on the unstable event type and would
+  /// trip on a poll that Element wrote with the stable one.
   Future<void> _fetchResponses() async {
     try {
-      await widget.event.fetchPollResponses(_timeline!);
+      await _timeline!.fetchAggregatedEvents(
+        widget.event.eventId,
+        RelationshipTypes.reference,
+      );
     } catch (e) {
       debugPrint('[Poll] could not load responses: $e');
       return;
@@ -56,10 +71,11 @@ class _PollDisplayState extends State<PollDisplay> {
   }
 
   Future<void> _sendVote(List<String> answers) async {
-    if (_sending) return;
+    final poll = PollView.fromContent(widget.event.content);
+    if (poll == null || _sending || answers.isEmpty) return;
     setState(() => _sending = true);
     try {
-      await widget.event.answerPoll(answers);
+      await PollActions(widget.event, poll).vote(answers);
     } catch (e) {
       debugPrint('[Poll] vote failed: $e');
       if (mounted) {
@@ -71,7 +87,8 @@ class _PollDisplayState extends State<PollDisplay> {
     if (mounted) {
       setState(() {
         _sending = false;
-        _selected = {};
+        // Drop the draft so the card picks up the vote that just went out.
+        _draft = null;
       });
     }
   }
@@ -97,7 +114,9 @@ class _PollDisplayState extends State<PollDisplay> {
     if (confirmed != true || !mounted) return;
 
     try {
-      await widget.event.endPoll();
+      final poll = PollView.fromContent(widget.event.content);
+      if (poll == null) return;
+      await PollActions(widget.event, poll).close();
     } catch (e) {
       debugPrint('[Poll] could not end the poll: $e');
       if (mounted) {
@@ -133,10 +152,11 @@ class _PollDisplayState extends State<PollDisplay> {
     final timeline = _timeline;
     final responses = timeline == null
         ? const <String, Set<String>>{}
-        : widget.event.getPollResponses(timeline);
+        : PollView.votesOf(widget.event, timeline);
     final ended =
-        timeline != null && widget.event.getPollHasBeenEnded(timeline);
+        timeline != null && PollView.closedAt(widget.event, timeline) != null;
     final myAnswers = responses[_client.userID] ?? const <String>{};
+    final chosen = _draft ?? myAnswers;
     final counts = PollView.tally(poll.options, responses);
     final voters = responses.length;
     final topCount = counts.isEmpty
@@ -182,9 +202,7 @@ class _PollDisplayState extends State<PollDisplay> {
             _PollOptionRow(
               option: option,
               poll: poll,
-              isSelected:
-                  myAnswers.contains(option.id) ||
-                  _selected.contains(option.id),
+              isSelected: chosen.contains(option.id),
               isOwnChoice: myAnswers.contains(option.id),
               isWinner:
                   showCounts && topCount > 0 && counts[option.id] == topCount,
@@ -195,25 +213,31 @@ class _PollDisplayState extends State<PollDisplay> {
               showCount: showCounts,
               enabled: !ended && !_sending,
               onTap: () {
-                if (poll.isMultipleChoice) {
-                  setState(() {
-                    _selected.contains(option.id)
-                        ? _selected.remove(option.id)
-                        : _selected.add(option.id);
-                  });
+                if (!poll.isMultipleChoice) {
+                  _sendVote([option.id]);
                   return;
                 }
-                _sendVote([option.id]);
+                final draft = _openDraft(responses);
+                setState(() {
+                  if (draft.contains(option.id)) {
+                    draft.remove(option.id);
+                  } else if (draft.length < poll.maxSelections) {
+                    // MSC3381 rejects a response with more answers than the
+                    // poll allows, so the extra tap just does nothing.
+                    draft.add(option.id);
+                  }
+                });
               },
             ),
 
-          if (poll.isMultipleChoice && !ended && _selected.isNotEmpty)
+          if (poll.isMultipleChoice &&
+              !ended &&
+              _draft != null &&
+              _draft!.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8.0),
               child: FilledButton.icon(
-                onPressed: _sending
-                    ? null
-                    : () => _sendVote(_selected.toList()),
+                onPressed: _sending ? null : () => _sendVote(_draft!.toList()),
                 icon: const Icon(Icons.how_to_vote_rounded, size: 18),
                 label: Text('post.poll.vote_button'.tr()),
               ),

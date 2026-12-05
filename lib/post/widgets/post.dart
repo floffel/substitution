@@ -2,6 +2,7 @@ import '/post/interfaces/i_event.dart';
 import '/post/widgets/display/file_display_container.dart';
 import '/post/widgets/display/location_display.dart';
 import '/post/widgets/display/poll_display.dart';
+import '/post/models/poll_view.dart';
 import '/post/widgets/display/reactions_display.dart';
 import '/shared/widgets/mxc_image.dart';
 import '/post/mixins/iconpicker.dart';
@@ -86,8 +87,9 @@ class PostWidgetState extends State<PostWidget> with IconPicker {
     final timestamp = relativeTime(widget.displayEvent.originServerTs);
     final messageType = widget.displayEvent.messageType;
     // A poll start event carries no `msgtype`, so the SDK reports it as plain
-    // text. It has to be recognised by its event type before that happens.
-    final isPollPost = widget.displayEvent.type == PollEventContent.startType;
+    // text. It has to be recognised by its event type before that happens, and
+    // in either of the two identifier families that polls travel under.
+    final isPollPost = PollView.isStartType(widget.displayEvent.type);
     final isTextPost = messageType == MessageTypes.Text && !isPollPost;
     final isEmotePost = messageType == MessageTypes.Emote;
     final isLocationPost = messageType == MessageTypes.Location;

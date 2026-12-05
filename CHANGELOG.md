@@ -15,8 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Anonymous (`undisclosed`) polls keep their numbers to themselves until they close, which is the
   whole reason to choose that kind. `lib/post/models/poll_view.dart` parses the event defensively:
   the content comes from another homeserver, so a poll that fails to parse is dropped instead of
-  half-rendered. The reader handles multiple-choice polls and polls written by other clients; the
-  composer sends single-choice ones, anonymous by default. Two things outside the feature had to
+  half-rendered. It reads **both identifier families** MSC3381 left behind — the unstable
+  `org.matrix.msc3381.poll.*` this app sends and the stable `m.poll.*` Element sends — so a poll
+  from another client renders and is votable instead of falling into "unsupported message", and
+  `PollActions` (`lib/post/services/poll_actions.dart`) answers in whichever family the poll
+  arrived in. The reader handles multiple-choice polls; the composer sends single-choice ones,
+  anonymous by default. Two things outside the feature had to
   give: the feed keeps only `m.room.message` events, and a poll is its own event type
   (`MatrixRoomTimelineAdapter._isFeedPost`); and `Event.messageType` reports a poll as plain text,
   because the content carries no `msgtype`, so the type check happens before the text branch.

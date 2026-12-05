@@ -2,26 +2,36 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:substitution/post/models/poll_view.dart';
 import 'package:substitution/post/widgets/display/poll_display.dart';
 
 import '../helpers/test_helpers.dart';
 
 const pollEventId = EventId(r'$poll');
 
-Map<String, Object?> pollContent({required bool disclosed}) => {
-  'org.matrix.msc1767.text': 'Lunch?',
-  'org.matrix.msc3381.poll.start': {
-    'kind': disclosed
-        ? 'org.matrix.msc3381.poll.disclosed'
-        : 'org.matrix.msc3381.poll.undisclosed',
-    'max_selections': 1,
-    'question': {'org.matrix.msc1767.text': 'Lunch?'},
-    'answers': const [
-      {'id': '1', 'org.matrix.msc1767.text': 'Pizza'},
-      {'id': '2', 'org.matrix.msc1767.text': 'Salad'},
-    ],
-  },
-};
+/// A poll start event. [stable] switches to the `m.poll.*` identifiers that
+/// Element writes, which is the whole point: the card has to render both.
+Map<String, Object?> pollContent({
+  required bool disclosed,
+  bool stable = false,
+  int maxSelections = 1,
+}) {
+  final start = stable ? 'm.poll.start' : 'org.matrix.msc3381.poll.start';
+  final text = stable ? 'm.text' : 'org.matrix.msc1767.text';
+  final prefix = stable ? 'm.poll' : 'org.matrix.msc3381.poll';
+  return {
+    text: 'Lunch?',
+    start: {
+      'kind': '$prefix.${disclosed ? 'disclosed' : 'undisclosed'}',
+      'max_selections': maxSelections,
+      'question': {text: 'Lunch?'},
+      'answers': [
+        {'id': '1', text: 'Pizza'},
+        {'id': '2', text: 'Salad'},
+      ],
+    },
+  };
+}
 
 void main() {
   setUpTestInfrastructure();
@@ -33,13 +43,20 @@ void main() {
   late Map<EventId, Map<String, Set<Event>>> aggregated;
 
   /// A `m.poll.response` as it arrives from sync.
-  MockEvent response(String sender, List<String> answers) {
+  MockEvent response(
+    String sender,
+    List<String> answers, {
+    bool stable = false,
+  }) {
     final event = MockEvent();
-    when(() => event.type).thenReturn(PollEventContent.responseType);
+    final type = stable
+        ? PollView.responseStableType
+        : PollEventContent.responseType;
+    when(() => event.type).thenReturn(type);
     when(() => event.senderId).thenReturn(UserId(sender));
     when(() => event.originServerTs).thenReturn(DateTime(2026, 12, 1));
     when(() => event.content).thenReturn({
-      PollEventContent.responseType: {'answers': answers},
+      type: {'answers': answers},
     });
     return event;
   }
@@ -53,6 +70,8 @@ void main() {
     when(() => room.client).thenReturn(client);
     when(() => room.canRedact).thenReturn(false);
     when(() => room.sendEvent(any(), type: PollEventContent.responseType))
+        .thenAnswer((_) async => const EventId(r'$vote'));
+    when(() => room.sendEvent(any(), type: PollView.responseStableType))
         .thenAnswer((_) async => const EventId(r'$vote'));
 
     poll = MockEvent();
@@ -78,6 +97,14 @@ void main() {
     aggregated[pollEventId] = {RelationshipTypes.reference: responses.toSet()};
   }
 
+  /// Makes the event a poll written with the stable identifiers.
+  void makeStable({int maxSelections = 1}) {
+    when(() => poll.type).thenReturn(PollView.startStableType);
+    when(() => poll.content).thenReturn(
+      pollContent(disclosed: true, stable: true, maxSelections: maxSelections),
+    );
+  }
+
   Future<void> pumpPoll(WidgetTester tester) async {
     await pumpApp(
       tester,
@@ -87,12 +114,58 @@ void main() {
     await tester.pump();
   }
 
+  /// The content of the last event the card sent for [type].
+  Map sentFor(String type) =>
+      verify(() => room.sendEvent(captureAny(), type: type)).captured.last
+          as Map;
+
   testWidgets('shows the question and every answer', (tester) async {
     await pumpPoll(tester);
 
     expect(find.text('Lunch?'), findsOneWidget);
     expect(find.text('Pizza'), findsOneWidget);
     expect(find.text('Salad'), findsOneWidget);
+  });
+
+  testWidgets('a poll written with the stable identifiers is not unsupported', (
+    tester,
+  ) async {
+    // Element speaks `m.poll.*`, and before the card learned that these posts
+    // came out as "unsupported message" with no way to vote.
+    makeStable();
+    seedResponses([
+      response('@a:example.org', ['1'], stable: true),
+    ]);
+
+    await pumpPoll(tester);
+
+    expect(find.text('Lunch?'), findsOneWidget);
+    expect(find.text('Pizza'), findsOneWidget);
+    expect(find.text('Salad'), findsOneWidget);
+    expect(find.text('post.widgets.unsupported_message'), findsNothing);
+    // Disclosed, so the tally is live: one vote for Pizza.
+    expect(find.text('1'), findsOneWidget);
+  });
+
+  testWidgets('voting on a stable poll answers in the same family', (
+    tester,
+  ) async {
+    makeStable();
+
+    await pumpPoll(tester);
+    await tester.tap(find.text('Salad'));
+    await tester.pump();
+
+    final sent = sentFor(PollView.responseStableType);
+    expect(sent[PollView.responseStableType], {
+      'answers': ['2'],
+    });
+    // The unstable body goes out too, so a client that has not moved to the
+    // stable identifiers still counts the vote.
+    expect(sent[PollEventContent.responseType], {
+      'answers': ['2'],
+    });
+    expect((sent['m.relates_to'] as Map)['event_id'], pollEventId);
   });
 
   testWidgets('a disclosed poll shows the live count per answer', (
@@ -131,15 +204,11 @@ void main() {
     await tester.tap(find.text('Salad'));
     await tester.pump();
 
-    final sent =
-        verify(
-              () => room.sendEvent(
-                captureAny(),
-                type: PollEventContent.responseType,
-              ),
-            ).captured.single
-            as Map;
+    final sent = sentFor(PollEventContent.responseType);
     expect(sent[PollEventContent.responseType], {
+      'answers': ['2'],
+    });
+    expect(sent[PollView.responseStableType], {
       'answers': ['2'],
     });
     expect((sent['m.relates_to'] as Map)['event_id'], pollEventId);
@@ -158,6 +227,47 @@ void main() {
     // button is drawn from.
     expect(find.byIcon(Icons.radio_button_checked_rounded), findsOneWidget);
     expect(find.byIcon(Icons.radio_button_unchecked_rounded), findsOneWidget);
+  });
+
+  testWidgets('a multiple choice vote keeps the answers already on record', (
+    tester,
+  ) async {
+    // A response replaces the whole vote, so a second tap has to carry the
+    // first answer along or it silently revokes it.
+    when(() => poll.content)
+        .thenReturn(pollContent(disclosed: true, maxSelections: 2));
+    seedResponses([
+      response('@me:example.org', ['1']),
+    ]);
+
+    await pumpPoll(tester);
+    await tester.tap(find.text('Salad'));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.how_to_vote_rounded));
+    await tester.pump();
+
+    final answers =
+        sentFor(PollEventContent.responseType)[PollEventContent.responseType]
+            as Map;
+    expect(answers['answers'], containsAll(['1', '2']));
+  });
+
+  testWidgets('a multiple choice poll refuses more answers than it allows', (
+    tester,
+  ) async {
+    when(() => poll.content)
+        .thenReturn(pollContent(disclosed: true, maxSelections: 1));
+    seedResponses([
+      response('@me:example.org', ['1']),
+    ]);
+
+    await pumpPoll(tester);
+    await tester.tap(find.text('Salad'));
+    await tester.pump();
+
+    // The recorded answer is out of the draft and the cap is reached, so the
+    // send button never appears.
+    expect(find.byIcon(Icons.how_to_vote_rounded), findsNothing);
   });
 
   testWidgets('a closed poll cannot be voted on', (tester) async {

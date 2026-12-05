@@ -239,7 +239,7 @@ class _ChatPageState extends State<ChatPage> {
         .where(
           (e) =>
               (e.type == EventTypes.Message ||
-                  e.type == PollEventContent.startType) &&
+                  PollView.isStartType(e.type)) &&
               !e.redacted &&
               e.messageType.isNotEmpty,
         )
@@ -303,7 +303,7 @@ class _ChatPageState extends State<ChatPage> {
 
     // Build the bubble content based on message type
     final Widget content;
-    if (event.type == PollEventContent.startType) {
+    if (PollView.isStartType(event.type)) {
       // A chat bubble only states the question. Tallying votes needs the
       // poll's aggregated responses, which the room feed has and this
       // timeline does not.

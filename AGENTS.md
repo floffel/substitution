@@ -102,21 +102,37 @@ the endpoint that distributor hands out as an ordinary Matrix pusher, and a wake
 
 ### Polls (MSC3381)
 
-Polls ride the matrix SDK's own MSC3381 extension — `Room.startPoll`, `Event.answerPoll`,
-`Event.endPoll`, `Event.getPollResponses` — so the app only owns the two ends: the composer
-(`lib/write/pages/pollmessage.dart`) and the card (`lib/post/widgets/display/poll_display.dart`).
+The composer (`lib/write/pages/pollmessage.dart`) rides the matrix SDK's MSC3381 extension
+(`Room.startPoll`). Reading and answering polls does not, because MSC3381 shipped twice and the
+SDK only knows one of the two spellings.
 
-- The SDK speaks **only** the unstable identifiers (`org.matrix.msc3381.poll.start`, and `kind`
-  spelled out as `org.matrix.msc3381.poll.disclosed`). Its helpers `assert` on that event type.
-  A poll written with the stable `m.poll.start` names therefore renders as an unsupported post;
-  supporting both spellings means mapping them in `PollView` *and* in the SDK calls.
+- **Both identifier families are on real servers.** `org.matrix.msc3381.poll.*` with
+  `org.matrix.msc1767.text` is what `package:matrix` writes; the stable `m.poll.*` with a plain
+  `m.text` (Matrix 1.7) is what Element writes. `PollView.isStartType()` is therefore the only
+  correct poll check in the app — a bare `PollEventContent.startType` comparison renders
+  somebody else's poll as "unsupported message", with no way to vote. Answering has to pick a
+  side too: `PollView.stable` remembers which family a poll arrived in, and when a client
+  mirrors the body under both keys — which the transition clients do — `PollView.startTypes` is
+  ordered so the stable one decides.
+- **The SDK's poll helpers are unusable on a stable poll.** `answerPoll`, `endPoll`,
+  `getPollResponses` and `getPollHasBeenEnded` `assert` on the unstable start type, so
+  `PollView.votesOf`/`PollView.closedAt` do the aggregation here and
+  `PollActions` (`lib/post/services/poll_actions.dart`) writes the response and the end event,
+  in the poll's own family and with the body mirrored under both key spellings.
+  `fetchPollResponses` is spelling-agnostic but asserts as well, so `PollDisplay` asks
+  `Timeline.fetchAggregatedEvents` directly.
+- **A response replaces the whole vote.** A multiple choice tap sheet therefore starts from the
+  answers already on record and caps at `max_selections`; sending only the newly tapped answer
+  silently revokes the ones before it.
 - A poll start is **not** an `m.room.message`, so it has to be whitelisted in
   `MatrixRoomTimelineAdapter._isFeedPost()` or it never reaches the feed. Its responses and its
   end event are `m.reference` relations, which that same filter already drops.
 - `Event.messageType` reports `m.text` for a poll (the content carries no `msgtype`), so the
   event-type check has to happen before the text branch in `PostWidget.build`.
 - Responses are separate events that a paged timeline does not necessarily hold, which is why
-  `PollDisplay` asks `fetchPollResponses()` once per card. The SDK coalesces and caches it.
+  `PollDisplay` asks the timeline for them once per card. The SDK coalesces and caches it.
+- Only the creator or somebody at the room's redact power level may close a poll
+  (`PollView.closedAt` enforces that on read, `PollActions.close` on write).
 - An anonymous (`undisclosed`) poll hides its numbers until it closes; that is the point of the
   kind, so do not "fix" it by always showing the tally.
 
