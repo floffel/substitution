@@ -297,6 +297,18 @@
                 "enter_password": "Gib dein Passwort ein, um fortzufahren:",
                 "password_label": "Passwort",
                 "confirm": "Bestätigen"
+            },
+            "provider": {
+                "body": "Dieser Homeserver überlässt die Anmeldung einem Anbieter und beendet deshalb keine Session für diese App. Verwalte die Sessions dort.",
+                "button": "Sessions verwalten",
+                "end_session": "Beende die Session bei deinem Anbieter.",
+                "open_error": "Dein Anbieter konnte nicht geöffnet werden: {}"
+            }
+        },
+        "account": {
+            "provider": {
+                "body": "Die Deaktivierung erledigt dein Anbieter, dort musst du sie auch bestätigen.",
+                "button": "Anbieter öffnen"
             }
         },
         "room": {

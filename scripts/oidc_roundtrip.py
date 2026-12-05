@@ -11,13 +11,14 @@ against a real Matrix Authentication Service started by scripts/oidc_stack.sh.
 Steps, in the order the app performs them:
 
   1. dynamic client registration with the body the app sends
-  2. an authorize request with S256 PKCE and the MSC2967 scopes
-  3. the provider's own login and consent screens
-  4. the code, back on the app's custom scheme, with the state echoed
-  5. the token exchange with the stored code verifier
-  6. that access token at the homeserver, which has to name the device the
+  2. the account page of MSC4191, which the app deep links to end a session
+  3. an authorize request with S256 PKCE and the MSC2967 scopes
+  4. the provider's own login and consent screens
+  5. the code, back on the app's custom scheme, with the state echoed
+  6. the token exchange with the stored code verifier
+  7. that access token at the homeserver, which has to name the device the
      scope asked for
-  7. revocation
+  8. revocation
 
 Step 1 is the one that earned this script. A provider that conforms to MSC2966
 judges a native client's custom scheme against client_uri, and Matrix
@@ -119,6 +120,26 @@ def hidden_fields(body):
     return dict(re.findall(r'<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"', body))
 
 
+def deep_link(account_uri, action, device_id=None):
+    """Asks the account page for an action and reports where it sends the user.
+
+    Unauthenticated is the honest state for this: the browser's session with
+    the provider has nothing to do with the Matrix token, so the answer is
+    always a redirect and the only question is whether the action survives it.
+    """
+    query = {'action': action}
+    if device_id:
+        query['device_id'] = device_id
+    status, headers, _, _ = request(
+        account_uri + '?' + urllib.parse.urlencode(query)
+    )
+    if status not in (301, 302, 303, 307):
+        raise SystemExit(
+            'the account page answered %s, expected a redirect' % status
+        )
+    return headers.get('location', '')
+
+
 def b64url(raw):
     return base64.urlsafe_b64encode(raw).decode().rstrip('=')
 
@@ -168,6 +189,37 @@ def main():
     client_id = json.loads(body)['client_id']
     print('[1] registered as a native client      %s' % client_id)
 
+    # MSC4191: where the user ends a session on a server that cannot be asked
+    # for a password. The app reads these fields off the homeserver rather
+    # than the provider, and deep links the actions below by name, so both are
+    # things a provider release can silently break.
+    status, _, _, body = request(HOMESERVER + '/_matrix/client/v1/auth_metadata')
+    if status != 200:
+        raise SystemExit('auth metadata failed (%s): %s' % (status, body[:300]))
+    metadata = json.loads(body)
+    account_uri = metadata.get('account_management_uri')
+    advertised = metadata.get('account_management_actions_supported') or []
+    if not account_uri:
+        raise SystemExit(
+            'auth metadata names no account page, so there is nowhere to send '
+            'a user who wants to end a session'
+        )
+    for action in ('org.matrix.devices_list', 'org.matrix.device_delete'):
+        if action not in advertised:
+            raise SystemExit(
+                '%s stopped advertising %s, which lib/auth/oidc_account.dart '
+                'deep links by name' % (HOMESERVER, action)
+            )
+    kept = deep_link(account_uri, 'org.matrix.device_delete', 'ABCDEFGH')
+    if 'action=org.matrix.device_delete' not in kept or 'device_id=ABCDEFGH' not in kept:
+        raise SystemExit('the provider dropped the deep link: %s' % kept)
+    dropped = deep_link(account_uri, 'org.matrix.not_an_action')
+    if 'action=' in dropped:
+        raise SystemExit(
+            'the provider acted on an action it never advertised: %s' % dropped
+        )
+    print('[2] account deep links work            %s' % account_uri)
+
     verifier = b64url(os.urandom(32))
     state = b64url(os.urandom(16))
     url = ISSUER + '/authorize?' + urllib.parse.urlencode(
@@ -215,7 +267,7 @@ def main():
 
     if not code:
         raise SystemExit('never got a code back on %s:' % scheme)
-    print('[2] code came back on %s:, state matched' % scheme)
+    print('[3] code came back on %s:, state matched' % scheme)
 
     status, _, _, body = request(
         ISSUER + '/oauth2/token',
@@ -230,7 +282,7 @@ def main():
     if status != 200:
         raise SystemExit('token exchange failed (%s): %s' % (status, body[:400]))
     tokens = json.loads(body)
-    print('[3] exchanged the code for a token     %s' % tokens['access_token'][:12])
+    print('[4] exchanged the code for a token     %s' % tokens['access_token'][:12])
 
     status, _, _, body = request(
         HOMESERVER + '/_matrix/client/v3/account/whoami',
@@ -244,17 +296,17 @@ def main():
             'homeserver handed back device %r although the scope asked for %r'
             % (whoami.get('device_id'), device)
         )
-    print('[4] homeserver accepted it             %s / %s' % (whoami['user_id'], whoami['device_id']))
+    print('[5] homeserver accepted it             %s / %s' % (whoami['user_id'], whoami['device_id']))
 
     if not tokens.get('refresh_token'):
         raise SystemExit('no refresh token: this session would not survive its first hour')
-    print('[5] session is refreshable')
+    print('[6] session is refreshable')
 
     request(
         ISSUER + '/oauth2/revoke',
         data={'token': tokens['access_token'], 'client_id': client_id},
     )
-    print('[6] revoked the token')
+    print('[7] revoked the token')
 
 
 if __name__ == '__main__':

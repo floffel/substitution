@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:matrix/matrix.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '/auth/oidc_account.dart';
 import '/shared/services/unified_push_service.dart';
 
 class DialogDeleteAccount extends StatefulWidget {
@@ -16,11 +19,57 @@ class _DialogDeleteAccountState extends State<DialogDeleteAccount> {
   final TextEditingController _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
+  /// Whether the account lives with a provider that has to be asked.
+  OidcAccount _account = OidcAccount(null);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAccount();
+  }
+
+  Future<void> _loadAccount() async {
+    final account = await OidcAccount.load(
+      Provider.of<Client>(context, listen: false),
+    );
+    if (mounted) setState(() => _account = account);
+  }
+
   @override
   void dispose() {
     _passwordController.dispose();
     super.dispose();
   }
+
+  /// Takes the user to the page that can deactivate their account, which on a
+  /// server that delegated its authentication is not this one.
+  Future<void> _openAccountProvider() async {
+    final uri = _account.uriFor(OidcAccount.accountDeactivate);
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, webOnlyWindowName: '_blank');
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$e')));
+      }
+    }
+  }
+
+  /// What the user is about to lose, which is the same warning whichever way
+  /// the account ends up being deleted.
+  static List<Widget> _warnings() => const [
+    Text(
+      'Are you sure you want to permanently delete your account?',
+      style: TextStyle(fontWeight: FontWeight.bold),
+    ),
+    SizedBox(height: 8),
+    Text(
+      'This action cannot be undone. All your posts, messages, and uploaded files will be requested to be erased from the server.',
+    ),
+  ];
 
   Future<void> _deleteAccount() async {
     final password = _passwordController.text;
@@ -86,6 +135,8 @@ class _DialogDeleteAccountState extends State<DialogDeleteAccount> {
 
   @override
   Widget build(BuildContext context) {
+    if (_account.available) return _buildProviderDialog();
+
     return AlertDialog(
       title: const Text('Delete Account', style: TextStyle(color: Colors.red)),
       content:
@@ -107,14 +158,7 @@ class _DialogDeleteAccountState extends State<DialogDeleteAccount> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Are you sure you want to permanently delete your account?',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'This action cannot be undone. All your posts, messages, and uploaded files will be requested to be erased from the server.',
-                  ),
+                  ..._warnings(),
                   const SizedBox(height: 16),
                   const Text('Enter your password to confirm:'),
                   const SizedBox(height: 8),
@@ -155,6 +199,38 @@ class _DialogDeleteAccountState extends State<DialogDeleteAccount> {
             child: const Text('Confirm Delete Account'),
           ),
         ],
+      ],
+    );
+  }
+
+  /// A server that delegates authentication has no password to type and does
+  /// not serve the endpoint that would want one, so all this dialog can do is
+  /// open the page that can deactivate the account (MSC4191).
+  Widget _buildProviderDialog() {
+    return AlertDialog(
+      title: const Text('Delete Account', style: TextStyle(color: Colors.red)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ..._warnings(),
+          const SizedBox(height: 16),
+          Text('settings.account.provider.body'.tr()),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.red,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: _openAccountProvider,
+          child: Text('settings.account.provider.button'.tr()),
+        ),
       ],
     );
   }

@@ -75,6 +75,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `scripts/oidc_stack.sh` stands up a homeserver delegating to Matrix Authentication Service
   behind a compose profile and walks the whole flow against it, so this is covered end to end
   rather than only as far as the bookkeeping.
+- **MSC4191 account management.** A homeserver that delegates its authentication does not
+  serve the endpoints that ask for a password, and this app had two dialogs that insisted on
+  typing one anyway: ending a session and deactivating the account. Against a real delegating
+  server both calls answer `M_UNRECOGNIZED` — the user got "Failed to remove session: 404" for
+  an endpoint that does not exist. Such a server says where those things happen instead, in the
+  auth metadata the app already fetches, and `OidcAccount` (`lib/auth/oidc_account.dart`) reads
+  it: `SecurityPage` now names the provider as the owner of sessions and deep links the device
+  the user wants to end (`org.matrix.device_delete`), and the delete-account dialog opens the
+  provider rather than a password field. Actions are only deep linked when the server
+  advertises them, because a provider that does not know one drops it without a word; where the
+  action is unavailable the account page is still offered, since the user can finish there.
+  Listing and renaming sessions keep working in place — those endpoints are served.
 
 ### Changed
 - **matrix 19.0.0, and the typed identifiers that come with it.** `RoomId`, `EventId`, `UserId`,
@@ -104,17 +116,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shared with the chat bubbles that used to draw one by hand.
 
 ### Tests
-- 461 tests, up from 381: poll parsing, tallying and both identifier families
+- 475 tests, up from 381: poll parsing, tallying and both identifier families
   (`test/unit/poll_view_test.dart`), the events a vote and a close write
   (`test/unit/poll_actions_test.dart`), the poll card including a live vote, a multiple choice
   vote and a closed poll (`test/post/poll_display_test.dart`), the delayed send request and its
   fallbacks (`test/unit/delayed_send_test.dart`), the OIDC round trip and the state check that
   guards it plus the redirect scheme's relationship to `client_uri` that a provider enforces
-  (`test/unit/oidc_login_test.dart`), the recent emoji ranking and row, and the keystore backend.
+  (`test/unit/oidc_login_test.dart`), the account deep links and the SDK's account-action
+  misparse they work around (`test/unit/oidc_account_test.dart`), the recent emoji ranking and
+  row, and the keystore backend.
   Outside the suite, `scripts/oidc_roundtrip.py` registers, authorizes, logs in, exchanges and
   revokes against a live Matrix Authentication Service, and checks the homeserver hands back the
-  device its scope named; `scripts/oidc_stack.sh` starts that server and reads the app's
-  redirect scheme out of source, failing if it has drifted from `client_uri`. A CI job
+  device its scope named, then checks that the account page still takes the deep link the app
+  sends and refuses one it never advertised; `scripts/oidc_stack.sh` starts that server and
+  reads the app's redirect scheme out of source, failing if it has drifted from `client_uri`. A CI job
   (`oidc-flow`) runs that harness on every push, including direct ones to main, and gates the
   release on it.
 - `createMockRoom()` now hands every mock room a client with empty account data. Widgets reach

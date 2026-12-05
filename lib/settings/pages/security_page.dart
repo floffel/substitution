@@ -4,6 +4,8 @@ import 'package:matrix/matrix.dart';
 import 'package:matrix/encryption.dart';
 import 'package:provider/provider.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '/auth/oidc_account.dart';
 import '/settings/widgets/security/device_card.dart';
 import '/settings/widgets/security/cross_signing_banner.dart';
 import '/settings/widgets/security/key_backup_section.dart';
@@ -36,6 +38,10 @@ class _SecurityPageState extends State<SecurityPage> {
   bool _backupEnabled = false;
   bool _backupCached = false;
 
+  /// Where the account provider handles what this page cannot, on a server
+  /// that delegated its authentication. Inert when there is no provider.
+  OidcAccount _account = OidcAccount(null);
+
   @override
   void initState() {
     super.initState();
@@ -55,6 +61,7 @@ class _SecurityPageState extends State<SecurityPage> {
         _loadDeviceKeys(),
         _loadApiDevices(),
         _loadCryptoState(),
+        _loadAccountManagement(),
       ]);
     } catch (e) {
       if (mounted) {
@@ -95,6 +102,31 @@ class _SecurityPageState extends State<SecurityPage> {
       _backupCached = (await client.encryption?.keyManager.isCached()) ?? false;
     } catch (e) {
       debugPrint('Failed to load crypto state: $e');
+    }
+  }
+
+  Future<void> _loadAccountManagement() async {
+    _account = await OidcAccount.load(client);
+  }
+
+  /// Hands the user to their account provider for the things a delegating
+  /// server will not accept from this app.
+  Future<void> _openAccount(Uri? uri) async {
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, webOnlyWindowName: '_blank');
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(
+          SnackBar(
+            content: Text(
+              'settings.security.provider.open_error'.tr(args: ['$e']),
+            ),
+          ),
+        );
+      }
     }
   }
 
@@ -221,6 +253,23 @@ class _SecurityPageState extends State<SecurityPage> {
     );
 
     if (confirmed != true || !mounted) return;
+
+    if (_account.available) {
+      // A server that delegates authentication does not serve the endpoint
+      // this used to need a password for; MSC4191 says where the session ends
+      // instead.
+      await _openAccount(
+        _account.uriFor(OidcAccount.deviceDelete, deviceId: deviceId),
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('settings.security.provider.end_session'.tr()),
+          ),
+        );
+      }
+      return;
+    }
 
     try {
       // First attempt without auth (will likely fail with UIA)
@@ -373,6 +422,9 @@ class _SecurityPageState extends State<SecurityPage> {
           // Error banner
           if (_error != null) _buildErrorBanner(theme, colorScheme),
 
+          // Sessions live with the provider on a server that delegated auth.
+          if (_account.available) _buildProviderBanner(theme, colorScheme),
+
           // Cross-signing status
           CrossSigningBanner(
             client: client,
@@ -465,6 +517,44 @@ class _SecurityPageState extends State<SecurityPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Says where the account lives, which is the only honest explanation for
+  /// why this page cannot end a session by itself.
+  Widget _buildProviderBanner(ThemeData theme, ColorScheme colorScheme) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Card(
+        color: colorScheme.secondaryContainer.withValues(alpha: 0.4),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Icon(
+                Icons.person_rounded,
+                size: 20,
+                color: colorScheme.onSecondaryContainer,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'settings.security.provider.body'.tr(),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSecondaryContainer,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  _openAccount(_account.uriFor(OidcAccount.devicesList));
+                },
+                child: Text('settings.security.provider.button'.tr()),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

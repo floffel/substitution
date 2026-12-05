@@ -209,6 +209,26 @@ holds it, and `LoginPage` draws the provider button from it.
   stops holding.
 - **Both callbacks share `/login-callback`.** `performLoginFromUri()` in `main.dart` picks:
   `state` + `code` (or `state` + `error`) is OIDC, `loginToken` is SSO.
+  `substitution://` carries it for app links and SSO, the reverse-DNS scheme for OIDC, and
+  `app_links` replays the cold-start launch intent on Android and iOS, so a callback that
+  arrives while the app is dead is not lost and no `getInitialLink()` handling is needed.
+- **MSC4191 account management is the other half of that metadata.** A server that delegates
+  authentication does not serve the endpoints that want a password: against Synapse 1.166 +
+  MAS 1.30, `DELETE /devices/{id}` and `POST /account/deactivate` answer `M_UNRECOGNIZED`
+  outright (renaming a session and listing them still work, so only those two move).
+  `OidcAccount` (`lib/auth/oidc_account.dart`) reads `account_management_uri` off the
+  homeserver's auth metadata and deep links it with `?action=` — `SecurityPage` sends session
+  deletion to `org.matrix.device_delete` with the `device_id`, and `DialogDeleteAccount` offers
+  the provider instead of a password box that cannot be satisfied. Actions are only sent when
+  advertised: MAS drops an unadvertised `action` silently, and `scripts/oidc_roundtrip.py`
+  asserts both halves plus that the names the app hard-codes are still advertised.
+- **The SDK misparses that action list.** matrix 19.0.0 maps every account action it does not
+  know to `org.matrix.profile` (`AccountManagementActionsSupportedExtension.fromString`'s
+  `orElse`), so the enum lies in one direction: the presence of any other action can be
+  trusted, the presence of `profile` cannot, and pre-MSC4191 spellings — `org.matrix.sessions_list`,
+  which MAS still advertises alongside the stable name — are invisible after the parse.
+  `OidcAccount` compares the strings it asks for and never infers from `profile`; a test pins
+  the behaviour so an SDK fix is noticed rather than silently relied on.
 - Nothing here runs while `OidcLogin.offered()` is false, which is the answer from every
   server that has not delegated its auth — including the CI Synapse and matrix.org.
 - **The flow is covered end to end by `scripts/oidc_stack.sh`.** It starts a second Synapse

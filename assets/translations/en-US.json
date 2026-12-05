@@ -303,6 +303,18 @@
                 "enter_password": "Enter your password to continue:",
                 "password_label": "Password",
                 "confirm": "Confirm"
+            },
+            "provider": {
+                "body": "This homeserver leaves sign-in to an account provider, so it will not end a session for this app. Manage sessions there instead.",
+                "button": "Manage sessions",
+                "end_session": "Finish ending this session at your account provider.",
+                "open_error": "Could not open your account provider: {}"
+            }
+        },
+        "account": {
+            "provider": {
+                "body": "Your account provider handles deactivation, and will ask you to confirm there.",
+                "button": "Open account provider"
             }
         },
         "room": {
