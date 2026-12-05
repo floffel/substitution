@@ -58,9 +58,23 @@ class OidcLogin {
   /// root leaves the app, and the code is lost with it. It is also the only
   /// scheme MSC2966 allows a web client. Native gets the custom scheme the OS
   /// already routes back into the app.
+  /// Native gets [nativeRedirectScheme], and not the shorter
+  /// `substitution://` the app links use, because a conformant provider
+  /// refuses that one: Matrix Authentication Service's default
+  /// client-registration policy accepts a custom scheme only when it is the
+  /// reverse DNS of `client_uri`'s host and carries no authority, so
+  /// `substitution://login-callback` comes back `invalid_redirect_uri` and no
+  /// OIDC login can ever start. Both forms still land on the same route, so
+  /// this changes only what the provider is told.
   static String redirectUri() => kIsWeb
       ? resolveAppUrl('login-callback')
-      : 'substitution://login-callback';
+      : '$nativeRedirectScheme:/login-callback';
+
+  /// The scheme a sign-in returns to on native: reverse DNS of
+  /// [clientUri]'s host, which is the shape RFC 8252 recommends and the shape
+  /// MSC2966 providers insist on. Declared as a deep link in
+  /// `android/app/src/main/AndroidManifest.xml` and `ios/Runner/Info.plist`.
+  static const String nativeRedirectScheme = 'art.substitution.app';
 
   /// The page this app is installed at, which MSC2966 wants as `client_uri`
   /// and as the common base of every URI it registers. On web that is the
@@ -167,13 +181,26 @@ class OidcLogin {
   /// Together they are the whole surface this class depends on, which is the
   /// actual login flow; everything else here is bookkeeping.
 
+  /// How a web build classifies itself, judged from the origin it is served
+  /// on.
+  ///
+  /// A `web` client has to redirect over https, which a Pages deployment does
+  /// and a local dev server does not; the same providers accept plain http on
+  /// localhost under `native`, so an insecure origin registers as native
+  /// instead of being refused before the user ever sees a login page.
+  @visibleForTesting
+  static OidcApplicationType webApplicationType(Uri origin) =>
+      origin.scheme == 'https'
+      ? OidcApplicationType.web
+      : OidcApplicationType.native;
+
   /// Registers this app with the provider (MSC2966).
   @visibleForTesting
   Future<OidcClientData> registerClient(Uri redirect) =>
       _client.registerOidcClient(
         redirectUris: [redirect],
         applicationType: kIsWeb
-            ? OidcApplicationType.web
+            ? webApplicationType(clientUri())
             : OidcApplicationType.native,
         clientInformation: OidcClientInformation(
           clientName: 'Substitution',

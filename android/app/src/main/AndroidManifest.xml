@@ -25,12 +25,18 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Deep linking: handle all substitution:// URIs -->
+            <!-- Deep linking: handle all substitution:// URIs.
+                 art.substitution.app is the sign-in callback scheme: an OIDC
+                 provider only accepts a custom scheme that is the reverse DNS
+                 of the registered client_uri (https://app.substitution.art),
+                 so the login redirect cannot use the shorter app-link scheme.
+                 See lib/auth/oidc_login.dart. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="substitution" />
+                <data android:scheme="art.substitution.app" />
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

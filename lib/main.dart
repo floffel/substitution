@@ -762,8 +762,11 @@ void main() async {
     appLinks.uriLinkStream.listen((uri) async {
       debugPrint("[app_links] incoming URI: $uri");
 
-      // For custom-scheme URIs like substitution://login-callback?loginToken=abc
-      // Dart parses "login-callback" as the HOST, not the path.
+      // A custom-scheme callback arrives in one of two shapes: SSO comes back
+      // on substitution://login-callback, where Dart parses "login-callback"
+      // as the HOST rather than the path, and OIDC on the reverse-DNS scheme
+      // art.substitution.app:/login-callback, where it is the path. Both
+      // resolve to the same route below.
       final host = uri.host;
       final path = uri.path;
       final routePath =

@@ -23,7 +23,8 @@ OidcLoginSession session({
 }) => OidcLoginSession(
   oidcClientData: clientData(),
   authenticationUri: Uri.parse('https://auth.example.org/authorize'),
-  redirectUri: Uri.parse('substitution://login-callback'),
+  // The scheme a provider really returns the user on, see redirectUri().
+  redirectUri: Uri.parse('art.substitution.app:/login-callback'),
   codeVerifier: verifier,
   state: state,
 );
@@ -92,7 +93,7 @@ Future<void> seedPending({
       'client': clientData(clientId: clientId).toJson(),
       'code_verifier': verifier,
       'state': state,
-      'redirect_uri': 'substitution://login-callback',
+      'redirect_uri': 'art.substitution.app:/login-callback',
       'authentication_uri': 'https://auth.example.org/authorize',
     }),
   );
@@ -148,6 +149,51 @@ void main() {
     });
   });
 
+  group('the redirect URI', () {
+    test('is the reverse DNS of the client_uri on native', () {
+      // The relationship a Matrix Authentication Service enforces: its default
+      // client-registration policy answers anything else with
+      // invalid_redirect_uri, and then no OIDC login can start at all.
+      final reversed = OidcLogin.clientUri().host.split('.').reversed.join('.');
+
+      expect(OidcLogin.nativeRedirectScheme, reversed);
+      expect(OidcLogin.redirectUri(), '$reversed:/login-callback');
+    });
+
+    test('carries no authority, which the same policy requires', () {
+      // A doubled colon reads as a host and is refused for that reason.
+      expect(Uri.parse(OidcLogin.redirectUri()).authority, isEmpty);
+    });
+
+    test('still lands on the login callback route', () {
+      // The deep-link handler builds the route from host plus path, so an
+      // empty host and a leading slash is what a dotted scheme needs.
+      final callback = Uri.parse(OidcLogin.redirectUri());
+
+      expect(callback.host, isEmpty);
+      expect(callback.path, '/login-callback');
+    });
+  });
+
+  group('webApplicationType', () {
+    test('an https deployment registers as a web client', () {
+      expect(
+        OidcLogin.webApplicationType(Uri.parse('https://pages.test/app/')),
+        OidcApplicationType.web,
+      );
+    });
+
+    test('a plain http dev server registers as a native one', () {
+      // Providers insist on https for `web` and take plain http on localhost
+      // only from a `native` client, so an insecure origin has to say native
+      // or the registration fails before the user sees a login page.
+      expect(
+        OidcLogin.webApplicationType(Uri.parse('http://localhost:8080/')),
+        OidcApplicationType.native,
+      );
+    });
+  });
+
   group('finish', () {
     test('a callback with nothing in flight is refused', () async {
       final oidc = _RecordingOidcLogin(client);
@@ -182,7 +228,10 @@ void main() {
       final used = oidc.exchanges.single;
       expect(used.codeVerifier, 'v-42');
       expect(used.state, 'ours');
-      expect(used.redirectUri.toString(), 'substitution://login-callback');
+      expect(
+        used.redirectUri.toString(),
+        'art.substitution.app:/login-callback',
+      );
       expect(used.oidcClientData.clientId, 'c-9');
     });
 
@@ -243,14 +292,14 @@ void main() {
       expect(uri.toString(), 'https://auth.example.org/authorize');
       expect(
         oidc.registeredFor.single.toString(),
-        'substitution://login-callback',
+        'art.substitution.app:/login-callback',
       );
       final prefs = await SharedPreferences.getInstance();
       expect(jsonDecode(prefs.getString(OidcLogin.pendingKey)!), {
         'client': clientJson(clientId: 'fresh'),
         'code_verifier': 'verifier-1',
         'state': 'state-1',
-        'redirect_uri': 'substitution://login-callback',
+        'redirect_uri': 'art.substitution.app:/login-callback',
         'authentication_uri': 'https://auth.example.org/authorize',
       });
     });

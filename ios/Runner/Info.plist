@@ -68,6 +68,10 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>substitution</string>
+				<!-- Sign-in callback: an OIDC provider only accepts a custom
+				     scheme that is the reverse DNS of the registered client_uri,
+				     see lib/auth/oidc_login.dart. -->
+				<string>art.substitution.app</string>
 			</array>
 		</dict>
 	</array>
