@@ -120,6 +120,28 @@ Polls ride the matrix SDK's own MSC3381 extension — `Room.startPoll`, `Event.a
 - An anonymous (`undisclosed`) poll hides its numbers until it closes; that is the point of the
   kind, so do not "fix" it by always showing the tally.
 
+### Undo send (MSC4140)
+
+The text composer holds a post back for five seconds and offers `Undo`
+(`lib/shared/services/delayed_send.dart`), which is the composer's own
+`schedule()` call plus the SDK's `manageDelayedEvent(cancel)`.
+
+- The SDK's MSC4140 half only delays **state** events (`setRoomStateWithKeyWithDelay`), so the
+  message endpoint — the ordinary `/send/{type}/{txn}` with an `org.matrix.msc4140.delay`
+  parameter — lives in the app. Cancelling and listing are the SDK's.
+- **Never delay an encrypted room.** The payload has to be encrypted at send time; a body handed
+  to the server early is either plaintext or a Megolm message whose keys cannot catch up.
+  `schedule()` refuses, and the composer sends normally.
+- Everything degrades to an immediate send: no `org.matrix.msc4140` in `/versions`, a refused
+  request, an answer without a `delay_id`, a network error. That is deliberate — a missing
+  undo window is a worse product, a lost post is a worse bug.
+- Replies into a thread are not delayed either: a delayed message lands after whatever is sent
+  while it waits.
+- Synapse derives the feature from `max_event_delay_duration` (see
+  `config/synapse/homeserver.yaml`); `experimental_features.msc4140_enabled` is not the switch in
+  current versions — it is computed from that ceiling and
+  `msc4140_max_delayed_events_per_user`.
+
 ### Web (GitHub Pages) notes
 
 - **E2EE needs vodozemac loaded in every isolate.** `Client.init()` only builds its

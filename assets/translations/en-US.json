@@ -579,6 +579,8 @@
             "send_start": "Sending message...",
             "send_failed": "Message sending failed. Do you want to retry?",
             "send_complete": "Message sent successfully!",
+            "scheduled": "Your post will appear in a few seconds.",
+            "undo": "Undo",
             "send_button": "Send",
             "buttons": {
                 "send_stop": "Cancel",

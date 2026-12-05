@@ -144,3 +144,8 @@ presence:
 # Experimental features (if needed)
 # experimental_features:
 #   spaces_enabled: true
+
+# MSC4140 delayed events, which is what the composer's "undo send" window uses.
+# Synapse derives the feature from this ceiling: leave it unset and delayed
+# sends answer M_FORBIDDEN, and the app posts immediately instead.
+max_event_delay_duration: 5m

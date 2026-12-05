@@ -565,6 +565,8 @@
             "send_start": "Nachricht wird gesendet...",
             "send_failed": "Die Nachricht konnte nicht gesendet werden. Nochmal versuchen?",
             "send_complete": "Nachricht wurde erfolgreich gesendet!",
+            "scheduled": "Dein Post erscheint in ein paar Sekunden.",
+            "undo": "Rückgängig",
             "buttons": {
                 "send_stop": "Nicht nochmal versuchen",
                 "resend": "Ja, nochmal versuchen"
