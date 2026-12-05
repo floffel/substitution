@@ -165,6 +165,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   defaults to assuming base64). Alongside it, the claim in `AGENTS.md` that UnifiedPush needs a
   Sygnal speaking UnifiedPush was simply wrong — Sygnal's pushkins are APNs, GCM and Web Push —
   and is corrected.
+- **PRIVACY.md describes iOS push.** It said notifications on iOS are local only, which
+  stopped being true the moment APNs landed, so it now names the third party involved there:
+  the gateway the user enters and Apple, what each sees, and the fact that a device token is
+  a secret like the Android endpoint is. The third-party table gained the matching row.
 
 ## [1.12.0] - 2026-12-04
 

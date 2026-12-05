@@ -38,7 +38,11 @@ Push notifications are optional and off until you turn them on in **Settings →
 - Turning push off withdraws the pusher from your homeserver and ends the distributor's registration for this device.
 - The Substitution developers operate no push gateway and see no push data; both the gateway and the distributor are your homeserver operator's and your own choice.
 
-On iOS, where third-party distributors cannot deliver to an app, notifications are local only (while the app runs, plus the periodic background refresh).
+On iOS a distributor the user installs cannot deliver to an app, so push there goes through Apple. This is opt-in the same way: you type the address of a push gateway — the one your homeserver operator runs, or one you run — and nothing is registered until you do. When it is:
+
+- The app registers the Apple device token as a Matrix pusher on **your** homeserver, pointing at that gateway. The token is a secret in the same sense the Android endpoint is: whoever holds it can wake your device.
+- The wake-up travels to Apple in `event_id_only` format as well, so Apple sees a token and a delivery, never a room, a sender or a message. The app then fetches what to show from your homeserver and decrypts on your device.
+- No gateway configured means no push: notifications stay local, while the app runs and through the periodic background refresh.
 
 ## 5. Account Deletion & Right to Erasure
 
@@ -72,6 +76,7 @@ If you are aware of a user under the applicable minimum age, please report this 
 |---|---|---|
 | Your chosen Matrix homeserver | Message storage & delivery | Homeserver operator's policy |
 | Your UnifiedPush distributor (only if you enable push) | Waking the device so it can fetch from your homeserver | The distributor operator's policy; the app's own choice of distributor is yours, and no content travels through it |
+| Your push gateway and Apple (iOS only, and only if you enter a gateway) | Waking the device the same way, through the one channel iOS allows | The gateway operator's policy and [Apple Privacy](https://www.apple.com/privacy/); the payload carries no content, and the Substitution developers run neither |
 | GitHub (for legal documents) | Hosting ToS, Privacy, Imprint | [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement) |
 
 ## 9. Changes to this Policy
