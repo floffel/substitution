@@ -125,6 +125,19 @@
         }
     },
     "settings": {
+        "push": {
+            "label": "Push",
+            "title_on": "Push via {}",
+            "title_off": "Push is off",
+            "subtitle_on": "Your homeserver wakes this device through a distributor you chose. The push itself carries no message content.",
+            "subtitle_off": "Pick a distributor you trust — ntfy, Conversations, your own — to hear about new posts without Google.",
+            "none_installed": "No UnifiedPush distributor is installed on this device.",
+            "choose_title": "Wake this device with",
+            "disable_title": "Turn push off?",
+            "disable_body": "Your homeserver will stop waking this device. Notifications still arrive while the app is open, and roughly every 15 minutes while it is not.",
+            "disabled_toast": "Push is off.",
+            "gateway_hint": "Requires a UnifiedPush gateway (Sygnal) on your homeserver."
+        },
         "legal": {
             "title": "Legal",
             "tos": "Terms of Service",

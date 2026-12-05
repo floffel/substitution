@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
+import '/shared/services/unified_push_service.dart';
 
 class DialogDeleteAccount extends StatefulWidget {
   const DialogDeleteAccount({super.key});
@@ -48,7 +49,10 @@ class _DialogDeleteAccountState extends State<DialogDeleteAccount> {
       await client.deactivateAccount(erase: true, auth: authData);
 
       // Ensure the internal state and the local SQLite database cache are cleared.
-      await client.logout();
+      // A gateway posting at a dead session is retried forever, so the pusher
+              // goes away before the token does.
+              await UnifiedPushService.stop(client);
+              await client.logout();
       await client.database.clear();
 
       if (!mounted) return;

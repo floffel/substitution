@@ -41,6 +41,7 @@ import '/shared/utils/share_helper.dart';
 import '/shared/utils/routing_utils.dart';
 import '/shared/services/notification_service.dart';
 import '/shared/services/background_sync_service.dart';
+import '/shared/services/unified_push_service.dart';
 import '/shared/widgets/startup_loading_screen.dart';
 import '/shared/platform/web_helpers.dart';
 
@@ -724,6 +725,11 @@ void main() async {
     // not in the foreground (uses WorkManager on Android and BGTaskScheduler
     // on iOS with ~15 minute intervals).
     unawaited(BackgroundSyncService.register());
+    // Push that does not go through Google, when the user has picked a
+    // distributor. The periodic sync above stays either way: it is the fallback
+    // for a device with no distributor, and the safety net when a gateway drops
+    // a wake-up call.
+    unawaited(UnifiedPushService.start(client));
   }
 
   // Listen for deep links while the app is already running (e.g. SSO callback

@@ -76,6 +76,30 @@ entries DEFLATE-compressed, so a zip-offset-only check would inspect nothing).
   AGP 9 aborts with "Keystore file not set" if the file exists but points at a missing keystore.
   CI creates `key.properties` from secrets, so Play always gets a signed bundle.
 
+### Push (UnifiedPush, no Firebase)
+
+Android and Linux push go through UnifiedPush (`lib/shared/services/unified_push_service.dart`):
+the user installs a distributor they trust (ntfy, Conversations, their own), the app registers
+the endpoint that distributor hands out as an ordinary Matrix pusher, and a wake-up runs
+`oneShotSync()` — so the notification comes from the SDK's own push rules and
+`NotificationService`, never from whatever the gateway decided to say.
+
+- `appId` is part of the pusher's identity on the homeserver. Changing it orphans the pusher
+  that is already registered; it is `art.substitution.unifiedpush` and changes only together
+  with a migration that deletes the old one.
+- No message content in the push, on purpose: `event_id_only`. Anything richer is both a
+  privacy leak and undecryptable in the rooms that matter.
+- The homeserver has to run a gateway that speaks UnifiedPush (Sygnal). Without one the
+  pusher is refused and the app keeps polling; the `[Push]` log line says so.
+- `BackgroundSyncService` stays registered either way — it is the fallback where no
+  distributor is installed and the safety net when a wake-up is lost.
+- Logout withdraws the pusher *before* the token dies, because a gateway posting at a dead
+  session gets retried forever.
+- iOS is excluded by design: a third-party distributor cannot deliver to an iOS app.
+- `android/app/build.gradle` pins Google Tink to one artifact because
+  flutter_secure_storage brings `tink-android` while UnifiedPush's connector brings `tink`;
+  two coordinates, the same classes, and AGP's duplicate-class check fails the build.
+
 ### Web (GitHub Pages) notes
 
 - **E2EE needs vodozemac loaded in every isolate.** `Client.init()` only builds its

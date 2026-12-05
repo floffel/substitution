@@ -1,0 +1,190 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:matrix/matrix.dart';
+import 'package:provider/provider.dart';
+import 'package:easy_localization/easy_localization.dart';
+
+import '/shared/services/unified_push_service.dart';
+
+/// Push settings: which distributor is allowed to wake this device.
+///
+/// Deliberately visible even when nothing is installed, because "push is off and
+/// here is why" beats an option that quietly disappears. Web and iOS render
+/// nothing: web has no background process to wake, and iOS does not let a
+/// third-party distributor deliver to an app it did not sign.
+class PushSettingsSection extends StatefulWidget {
+  const PushSettingsSection({super.key});
+
+  @override
+  State<PushSettingsSection> createState() => _PushSettingsSectionState();
+}
+
+class _PushSettingsSectionState extends State<PushSettingsSection> {
+  Client get client => Provider.of<Client>(context, listen: false);
+
+  String? _distributor;
+  List<String> _available = const [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final distributor = await UnifiedPushService.currentDistributor();
+    final available = await UnifiedPushService.availableDistributors();
+    if (!mounted) return;
+    setState(() {
+      _distributor = distributor;
+      _available = available;
+      _loading = false;
+    });
+  }
+
+  Future<void> _choose() async {
+    final distributors = await UnifiedPushService.availableDistributors();
+    if (!mounted) return;
+    if (distributors.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('settings.push.none_installed'.tr())),
+      );
+      return;
+    }
+
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text('settings.push.choose_title'.tr()),
+        children: [
+          for (final distributor in distributors)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(ctx).pop(distributor),
+              child: Text(_distributorName(distributor)),
+            ),
+        ],
+      ),
+    );
+    if (selected == null) return;
+
+    await UnifiedPushService.enable(selected);
+    if (!mounted) return;
+    await _load();
+  }
+
+  Future<void> _disable() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('settings.push.disable_title'.tr()),
+        content: Text('settings.push.disable_body'.tr()),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text('cancel'.tr()),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text('approve'.tr()),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    await UnifiedPushService.stop(client);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('settings.push.disabled_toast'.tr())),
+    );
+    await _load();
+  }
+
+  /// Distributors identify themselves by package name; only the last segment is
+  /// worth showing to a user.
+  static String _distributorName(String distributor) {
+    final segments = distributor.split('.')..removeWhere((s) => s.isEmpty);
+    if (segments.isEmpty) return distributor;
+    final last = segments.last;
+    return last[0].toUpperCase() + last.substring(1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading || !UnifiedPushService.isSupported) {
+      return const SizedBox.shrink();
+    }
+
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final enabled = _distributor != null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Text(
+            'settings.push.label'.tr().toUpperCase(),
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.2,
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: theme.cardTheme.color ?? colorScheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            leading: Icon(
+              enabled ? Icons.notifications_active_outlined : Icons
+                  .notifications_off_outlined,
+              color: colorScheme.onSurfaceVariant,
+              size: 22,
+            ),
+            title: Text(
+              enabled
+                  ? 'settings.push.title_on'.tr(
+                      args: [_distributorName(_distributor!)],
+                    )
+                  : 'settings.push.title_off'.tr(),
+            ),
+            subtitle: Text(
+              enabled
+                  ? 'settings.push.subtitle_on'.tr()
+                  : _available.isEmpty
+                  ? 'settings.push.none_installed'.tr()
+                  : 'settings.push.subtitle_off'.tr(),
+            ),
+            trailing: enabled
+                ? null
+                : Icon(
+                    Icons.chevron_right,
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+                    size: 20,
+                  ),
+            onTap: enabled ? _disable : _choose,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Text(
+            'settings.push.gateway_hint'.tr(),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

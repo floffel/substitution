@@ -119,6 +119,19 @@
         }
     },
     "settings": {
+        "push": {
+            "label": "Push",
+            "title_on": "Push über {}",
+            "title_off": "Push ist aus",
+            "subtitle_on": "Dein Homeserver weckt dieses Gerät über einen Distributor deiner Wahl. Die Push-Nachricht selbst enthält keinen Nachrichtentext.",
+            "subtitle_off": "Wähle einen Distributor, dem du vertraust — ntfy, Conversations, einen eigenen — um ohne Google von neuen Beiträgen zu erfahren.",
+            "none_installed": "Auf diesem Gerät ist kein UnifiedPush-Distributor installiert.",
+            "choose_title": "Dieses Gerät wecken mit",
+            "disable_title": "Push ausschalten?",
+            "disable_body": "Dein Homeserver weckt dieses Gerät nicht mehr. Benachrichtigungen kommen weiterhin, solange die App offen ist, und etwa alle 15 Minuten, wenn nicht.",
+            "disabled_toast": "Push ist aus.",
+            "gateway_hint": "Dafür braucht dein Homeserver ein UnifiedPush-Gateway (Sygnal)."
+        },
         "legal": {
             "title": "Rechtliches",
             "tos": "Nutzungsbedingungen (AGB)",

@@ -7,6 +7,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:substitution/shared/services/theme_service.dart';
 import '/feed/feed.dart';
 import '/shared/widgets/avatar.dart';
+import '/shared/services/unified_push_service.dart';
 
 // Define a custom Form widget.
 class Menu extends StatefulWidget {
@@ -40,6 +41,9 @@ class _MenuState extends State<Menu> {
           } else if (index == 1) {
             // Logout
             try {
+              // A gateway posting at a dead session is retried forever, so the pusher
+              // goes away before the token does.
+              await UnifiedPushService.stop(client);
               await client.logout();
               await client.database
                   .clear(); // Also clear the local database cache to prevent session leaks

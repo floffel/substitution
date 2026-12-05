@@ -6,6 +6,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:substitution/shared/services/theme_service.dart';
 import '/feed/feed.dart';
 import '/shared/widgets/avatar.dart';
+import '/settings/widgets/push_settings_section.dart';
 
 /// A full-screen settings / profile tab that replaces the old navigation drawer.
 class SettingsTab extends StatefulWidget {
@@ -113,6 +114,11 @@ class _SettingsTabState extends State<SettingsTab> {
                   ),
                 ],
               ),
+
+              if (client.isLogged()) ...[
+                const SizedBox(height: 20),
+                const PushSettingsSection(),
+              ],
 
               const SizedBox(height: 20),
               _buildSectionLabel(theme, 'settings.menu.about_label'.tr()),
