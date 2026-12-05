@@ -76,26 +76,44 @@ entries DEFLATE-compressed, so a zip-offset-only check would inspect nothing).
   AGP 9 aborts with "Keystore file not set" if the file exists but points at a missing keystore.
   CI creates `key.properties` from secrets, so Play always gets a signed bundle.
 
-### Push (UnifiedPush, no Firebase)
+### Push (UnifiedPush + APNs, no Firebase)
 
-Android and Linux push go through UnifiedPush (`lib/shared/services/unified_push_service.dart`):
-the user installs a distributor they trust (ntfy, Conversations, their own), the app registers
-the endpoint that distributor hands out as an ordinary Matrix pusher, and a wake-up runs
-`oneShotSync()` — so the notification comes from the SDK's own push rules and
-`NotificationService`, never from whatever the gateway decided to say.
+Push goes through the platform: UnifiedPush on Android and Linux
+(`lib/shared/services/unified_push_service.dart`), APNs on iOS
+(`lib/shared/services/apns_push_service.dart`). Either way the app registers an ordinary
+Matrix pusher — the endpoint a distributor hands out, or Apple's device token against a
+gateway the user named — and a wake-up runs `oneShotSync()`, so the notification comes from
+the SDK's own push rules and `NotificationService`, never from whatever the gateway decided
+to say. `docs/push-gateway.md` is the operator-facing version of all of this.
 
 - `appId` is part of the pusher's identity on the homeserver. Changing it orphans the pusher
   that is already registered; it is `art.substitution.unifiedpush` and changes only together
   with a migration that deletes the old one.
 - No message content in the push, on purpose: `event_id_only`. Anything richer is both a
   privacy leak and undecryptable in the rooms that matter.
-- The homeserver has to run a gateway that speaks UnifiedPush (Sygnal). Without one the
-  pusher is refused and the app keeps polling; the `[Push]` log line says so.
+- UnifiedPush needs no gateway software: the endpoint the distributor hands out *is* the
+  pusher URL, and Synapse posts the notification straight to it. Sygnal ships APNs, GCM and
+  Web Push pushkins and no UnifiedPush one, so the usual "run Sygnal" advice is not what makes
+  this work. It is what APNs needs. See `docs/push-gateway.md`.
 - `BackgroundSyncService` stays registered either way — it is the fallback where no
   distributor is installed and the safety net when a wake-up is lost.
 - Logout withdraws the pusher *before* the token dies, because a gateway posting at a dead
   session gets retried forever.
-- iOS is excluded by design: a third-party distributor cannot deliver to an iOS app.
+- iOS cannot use a distributor, so the gateway URL is typed by the user once (no MSC lets a
+  homeserver advertise one) and the pushkey is Apple's device token in hex.
+- **Do not check `aps-environment` into `ios/Runner/`.** An entitlement the provisioning
+  profile does not carry fails every build, CI included, so the Push capability stays a
+  per-build Xcode decision; without it `registerForRemoteNotifications` fails, one `[Push]`
+  line says so, and polling covers the device. `remote-notification` *is* in
+  `UIBackgroundModes`, because without it a silent push cannot wake a session that is not
+  running — which is the whole point of the transport.
+- The iOS device token is announced once, by Apple, usually before the Matrix client has
+  initialized. `art.substitution/apns/events` replays the cached token to the first listener
+  for exactly that reason; dropping the replay silently loses push until the next restart.
+- `Sygnal`'s `apps:` entry for `art.substitution.substitution` needs
+  `convert_device_token_to_hex: false` (the app sends hex, Sygnal defaults to assuming
+  base64) and the right `platform: sandbox|production`. Both fail silently from the app's
+  side. `docs/push-gateway.md` is the operator-facing version of this.
 - `android/app/build.gradle` pins Google Tink to one artifact because
   flutter_secure_storage brings `tink-android` while UnifiedPush's connector brings `tink`;
   two coordinates, the same classes, and AGP's duplicate-class check fails the build.

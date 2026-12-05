@@ -155,6 +155,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the client through their room, so a room without one used to blow up as soon as a widget
   looked anything up there.
 
+### Documentation
+- **`docs/push-gateway.md`.** What a homeserver operator has to do for each push transport,
+  written against the code that ships: UnifiedPush needs no gateway software at all (the
+  distributor's endpoint *is* the pusher URL, and Synapse posts to it directly), while APNs
+  needs a Sygnal holding an APNs key for `art.substitution.substitution` — including the two
+  settings that fail silently when wrong (`platform: sandbox|production`, and
+  `convert_device_token_to_hex: false`, because the app sends the token as hex while Sygnal
+  defaults to assuming base64). Alongside it, the claim in `AGENTS.md` that UnifiedPush needs a
+  Sygnal speaking UnifiedPush was simply wrong — Sygnal's pushkins are APNs, GCM and Web Push —
+  and is corrected.
 
 ## [1.12.0] - 2026-12-04
 
