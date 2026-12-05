@@ -114,6 +114,13 @@ SDK only knows one of the two spellings.
   side too: `PollView.stable` remembers which family a poll arrived in, and when a client
   mirrors the body under both keys — which the transition clients do — `PollView.startTypes` is
   ordered so the stable one decides.
+- **The composer keeps writing the unstable family, deliberately.** `Room.startPoll` is the
+  SDK's and spells only `org.matrix.msc3381.poll.*`, which is the family other clients built on
+  this SDK read natively while Element also accepts it through its alt-name list. Writing
+  stable-only would trade a family every reader takes for one those clients would skip, and one
+  event cannot serve both: readers filter on the event type, not on the content keys. A
+  response and a close are different — there the poll itself decides, because a vote in the
+  wrong family is a vote nobody counts.
 - **The SDK's poll helpers are unusable on a stable poll.** `answerPoll`, `endPoll`,
   `getPollResponses` and `getPollHasBeenEnded` `assert` on the unstable start type, so
   `PollView.votesOf`/`PollView.closedAt` do the aggregation here and
