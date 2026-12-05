@@ -41,6 +41,9 @@
             "edit": "Bearbeiten",
             "delete": "Löschen"
         },
+        "reactions": {
+            "recent_label": "Häufig verwendet"
+        },
         "e2e": {
             "encrypted": "Ende-zu-Ende-verschlüsselt",
             "unencrypted": "Nicht verschlüsselt",

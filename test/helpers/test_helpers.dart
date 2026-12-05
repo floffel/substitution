@@ -83,6 +83,7 @@ MockRoom createMockRoom({
   required String id,
   Uri? avatar,
   int powerLevel = 50,
+  Client? client,
 }) {
   final mockRoom = MockRoom();
 
@@ -91,6 +92,14 @@ MockRoom createMockRoom({
   when(() => mockRoom.canonicalAlias).thenReturn(RoomAlias('#$name:matrix.org'));
   when(() => mockRoom.avatar).thenReturn(avatar);
   when(() => mockRoom.ownPowerLevel).thenReturn(PowerLevel(powerLevel));
+
+  // Widgets reach the client through their room, so a room without one blows up
+  // as soon as a widget looks something up there. Empty account data means
+  // "no recent emojis, no push rules" and keeps every extension off the network.
+  final roomClient = client ?? MockClient();
+  when(() => roomClient.accountData).thenReturn(const <String, BasicEvent>{});
+  when(() => roomClient.userID).thenReturn(null);
+  when(() => mockRoom.client).thenReturn(roomClient);
 
   return mockRoom;
 }

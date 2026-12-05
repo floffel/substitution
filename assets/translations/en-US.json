@@ -59,6 +59,9 @@
             "success": "Post deleted.",
             "error": "Could not delete post: {}"
         },
+        "reactions": {
+            "recent_label": "Frequently used"
+        },
         "e2e": {
             "encrypted": "End-to-end encrypted",
             "unencrypted": "Not encrypted",
