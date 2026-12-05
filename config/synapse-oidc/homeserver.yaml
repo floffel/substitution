@@ -1,0 +1,85 @@
+# A second, throwaway homeserver whose authentication is delegated to Matrix
+# Authentication Service (config/mas), so the app's native OIDC login
+# (MSC2964/2966) can be exercised against a server that really delegates.
+#
+# It is a separate homeserver on purpose: the primary one
+# (config/synapse) authenticates by itself, which is what every integration
+# test logs into. Turning that one into a delegating server would take the
+# password flow out from under all of them.
+#
+# Start it with scripts/oidc_stack.sh, which also creates the databases and the
+# test user. http://localhost:8009 answers /_matrix/client/v1/auth_metadata,
+# which is the endpoint the app asks to decide whether to offer OIDC.
+
+server_name: "oidc.matrix.local"
+report_stats: false
+pid_file: /data/homeserver.pid
+public_baseurl: "http://localhost:8009/"
+
+listeners:
+  - port: 8009
+    tls: false
+    type: http
+    x_forwarded: false
+    bind_addresses: ['0.0.0.0']
+    resources:
+      - names: [client, federation]
+        compress: false
+
+# The web app runs on another origin (a Pages deployment, or a local server),
+# and homeserver answers must be readable from it.
+allowed_origins:
+  - "*"
+
+database:
+  name: psycopg2
+  args:
+    user: synapse
+    password: synapse_password
+    database: synapse_oidc
+    host: postgres
+    port: 5432
+    cp_min: 5
+    cp_max: 5
+  allow_unsafe_locale: true
+
+log_config: "/data/conf/log.yaml"
+
+media_store_path: /data/media_store
+uploads_path: /data/uploads
+
+signing_key_path: "/data/conf/oidc.matrix.local.signing.key"
+macaroon_secret_key: "thisismyoidctestsecretkey_changemeplease"
+
+# Nothing to federate with here, and reaching out to matrix.org only makes the
+# harness slow and flaky offline.
+trusted_key_servers: []
+
+# Authentication belongs to MAS. There is no password to check here, so there
+# is no registration either: users are created in MAS (which then provisions
+# them in Synapse on first sign-in).
+enable_registration: false
+password_config:
+  enabled: false
+allow_guest_access: false
+
+matrix_authentication_service:
+  enabled: true
+  endpoint: http://mas:8080/
+  secret: oidc_test_mas_synapse_secret
+
+# TEST ENVIRONMENT ONLY: rate limiting off, as in the primary test config.
+enable_ratelimiting: false
+rc_message:
+  per_second: 10
+  burst_count: 20
+rc_login:
+  address:
+    per_second: 1000000
+    burst_count: 1000000
+  account:
+    per_second: 1000000
+    burst_count: 1000000
+
+presence:
+  enabled: false

@@ -192,17 +192,37 @@ holds it, and `LoginPage` draws the provider button from it.
 - **The three SDK calls are methods on `OidcLogin`** (`registerClient`, `openSession`,
   `exchangeCode`) because they are MSC *extensions*, which sit outside `Client`'s method table
   and cannot be stubbed from a test. Do not inline them back.
-- **Redirect URIs are the fiddly part.** Web must be https and stay on the deployed page
-  (base path included, exactly like the SSO callback), and MSC2966 requires every registered
-  URI to share `client_uri`'s host — hence `clientUri()` is the deployment on web and the
-  project URL on native, not one constant. Native uses the `substitution://` scheme the OS
-  already routes back in.
+- **Redirect URIs are the fiddly part, and a provider enforces them.** MSC2966 wants every
+  registered URI to share `client_uri`'s host, so `clientUri()` is the deployment on web and the
+  project URL on native, never one constant. Web must stay on the deployed page (base path
+  included, exactly like the SSO callback) and a `web` client has to be https: a build served
+  over plain http registers as `native` instead, which is what providers accept on localhost.
+- **A native redirect URI cannot be an arbitrary scheme.** Matrix Authentication Service's
+  default client-registration policy accepts a custom scheme only when it is the **reverse DNS
+  of `client_uri`'s host** and carries no authority, so `substitution://login-callback` is
+  refused as `invalid_redirect_uri` and OIDC never starts. That is why sign-in returns on
+  `art.substitution.app:/login-callback` (`OidcLogin.nativeRedirectScheme`, declared in
+  `android/app/src/main/AndroidManifest.xml` and `ios/Runner/Info.plist`) while
+  `substitution://` stays the app-link scheme users see in the FAQ. The two schemes move
+  together with `webBaseUrl` or a real provider breaks login;
+  `scripts/oidc_roundtrip.py` reads the constant from source and fails if the relationship
+  stops holding.
 - **Both callbacks share `/login-callback`.** `performLoginFromUri()` in `main.dart` picks:
   `state` + `code` (or `state` + `error`) is OIDC, `loginToken` is SSO.
 - Nothing here runs while `OidcLogin.offered()` is false, which is the answer from every
-  server that has not delegated its auth — including the CI Synapse and matrix.org. There is
-  therefore no end-to-end coverage of the flow in this repo; standing up Matrix Authentication
-  Service next to Synapse (`experimental_features.msc3861`) is the way to change that.
+  server that has not delegated its auth — including the CI Synapse and matrix.org.
+- **The flow is covered end to end by `scripts/oidc_stack.sh`.** It starts a second Synapse
+  (`oidc.matrix.local`, port `8009`) that delegates to Matrix Authentication Service
+  (`1.30.0`, port `8090`) behind the `oidc` compose profile, seeds `testuser1`, and runs
+  `scripts/oidc_roundtrip.py`: registration → PKCE authorize → the provider's own login and
+  consent pages → code back on the app scheme with the `state` checked → token exchange →
+  `whoami` at Synapse, which has to name the device the MSC2967 scope asked for → revocation.
+  Plain `docker compose up` does not start any of it. Note `msc3861` is stale: Synapse 1.166
+  replaced that experimental flag with the stable `matrix_authentication_service` section, and
+  its `endpoint` is only reachability, which is what lets Synapse use container DNS while MAS
+  advertises the browser-visible issuer. The image is distroless (no shell, no curl, so no
+  healthcheck either), which is why the script polls discovery from the host and names
+  `/usr/local/bin/mas-cli -c /data/conf/config.yaml` in full.
 
 ### Web (GitHub Pages) notes
 
@@ -271,6 +291,7 @@ same convention — importing the old library makes `flutter analyze` fail.
 | `flutter run` | Run the app (debug mode) |
 | `flutter build <platform>` | Build for platform (`apk`, `ios`, `web`, `linux`, `windows`, `macos`) |
 | `scripts/fetch_vodozemac_web.sh` | Vendor the vodozemac wasm bindings into `web/pkg/` (needed for web E2EE) |
+| `scripts/oidc_stack.sh` | Start the delegating homeserver + MAS (`oidc` profile) and verify native OIDC login end to end |
 | `flutter build web --wasm --base-href /substitution/ --no-web-resources-cdn` | Production web build with WASM, self-contained |
 | `dart format .` | Format all Dart code |
 | `flutter analyze` | Run static analysis / linting |
@@ -302,6 +323,8 @@ same convention — importing the old library makes `flutter analyze` fail.
 | `./scripts/test.sh <target> --filter "pattern*"` | Filter integration tests by glob |
 
 Integration tests require Docker infrastructure (Matrix Synapse + PostgreSQL + Redis + Dex OIDC), started via `docker-compose up`. Unit and widget tests need no external services.
+A Matrix Authentication Service, used only to verify native OIDC login, sits behind the `oidc`
+compose profile: `scripts/oidc_stack.sh` starts and checks it, `scripts/oidc_stack.sh down` stops it.
 
 ### Test environment variables
 

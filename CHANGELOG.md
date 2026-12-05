@@ -69,8 +69,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   single byte goes out, and the round trip is discarded whichever way the exchange ends, because
   a code can only be spent once. Web and native callbacks keep sharing `/login-callback`, with
   `performLoginFromUri()` choosing between a `loginToken` and a `code`.
-  Not covered end to end: that needs a server running Matrix Authentication Service, which this
-  repo's Synapse does not.
+  `scripts/oidc_stack.sh` stands up a homeserver delegating to Matrix Authentication Service
+  behind a compose profile and walks the whole flow against it, so this is covered end to end
+  rather than only as far as the bookkeeping.
 
 ### Changed
 - **matrix 19.0.0, and the typed identifiers that come with it.** `RoomId`, `EventId`, `UserId`,
@@ -82,6 +83,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   2.3.0.
 
 ### Fixed
+- **The sign-in redirect a provider would not register.** Native OIDC login came back on
+  `substitution://login-callback`, the app-link scheme, and a conformant provider refuses that:
+  Matrix Authentication Service's default client-registration policy takes a custom scheme only
+  when it is the reverse DNS of the registered `client_uri` and carries no authority, so the
+  registration was rejected as `invalid_redirect_uri` and no login could start against a real
+  delegating server. Sign-in now returns on `art.substitution.app:/login-callback`, declared as
+  a deep link on Android and iOS, while `substitution://` keeps serving app links; both land on
+  the same route. A web build served over plain http registers as a `native` client for the same
+  reason, since providers demand https from a `web` one and would refuse a dev server outright.
 - **Polls in the surfaces that left them out.** Feed search never matched a poll: a poll has no
   `body` to match against and its event type is not `m.room.message`. The question is what a
   search hits now, and every result carries its room's `Timeline`, so the card counts the votes
@@ -91,13 +101,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shared with the chat bubbles that used to draw one by hand.
 
 ### Tests
-- 456 tests, up from 381: poll parsing, tallying and both identifier families
+- 461 tests, up from 381: poll parsing, tallying and both identifier families
   (`test/unit/poll_view_test.dart`), the events a vote and a close write
   (`test/unit/poll_actions_test.dart`), the poll card including a live vote, a multiple choice
   vote and a closed poll (`test/post/poll_display_test.dart`), the delayed send request and its
   fallbacks (`test/unit/delayed_send_test.dart`), the OIDC round trip and the state check that
-  guards it (`test/unit/oidc_login_test.dart`), the recent emoji ranking and row, and the
-  keystore backend.
+  guards it plus the redirect scheme's relationship to `client_uri` that a provider enforces
+  (`test/unit/oidc_login_test.dart`), the recent emoji ranking and row, and the keystore backend.
+  Outside the suite, `scripts/oidc_roundtrip.py` registers, authorizes, logs in, exchanges and
+  revokes against a live Matrix Authentication Service, and checks the homeserver hands back the
+  device its scope named; `scripts/oidc_stack.sh` starts that server and reads the app's
+  redirect scheme out of source, failing if it has drifted from `client_uri`.
 - `createMockRoom()` now hands every mock room a client with empty account data. Widgets reach
   the client through their room, so a room without one used to blow up as soon as a widget
   looked anything up there.

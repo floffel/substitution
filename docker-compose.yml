@@ -120,6 +120,84 @@ services:
       python3 /init_test_data.py
       "
 
+  # ── OIDC harness ──────────────────────────────────────────────────────────
+  #
+  # A second homeserver that delegates its authentication to Matrix
+  # Authentication Service, which is the only way to exercise the app's native
+  # OIDC login (MSC2964/2966): a server that delegates offers no password flow,
+  # and the primary Synapse here must keep one for every other integration
+  # test.
+  #
+  # Behind a profile, so `docker compose up` does not start any of this and no
+  # test that does not ask for it pays for it. Use scripts/oidc_stack.sh, which
+  # also creates the databases, the test user, and walks the flow.
+
+  # Extra databases for the harness. Idempotent: re-running is a no-op.
+  oidc-db-init:
+    image: postgres:16-alpine
+    profiles: ["oidc"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: synapse_password
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        psql -h postgres -U synapse -d postgres -c "CREATE ROLE mas LOGIN PASSWORD 'mas_password'" || true
+        psql -h postgres -U synapse -d postgres -c "CREATE DATABASE mas OWNER mas" || true
+        psql -h postgres -U synapse -d postgres -c "CREATE DATABASE synapse_oidc OWNER synapse" || true
+    networks:
+      - substitution_network
+
+  # Matrix Authentication Service. It migrates its own schema and syncs its
+  # config on start, which takes a few seconds; scripts/oidc_stack.sh waits for
+  # it, because the image ships no shell or curl and so can carry no
+  # healthcheck of its own.
+  #
+  # http://localhost:8090 is what both the browser and the app see, and it is
+  # the issuer MAS puts in its metadata and in the tokens it signs. Synapse
+  # reaches the same service over the container network instead; the two URLs
+  # are allowed to differ, which is what makes a laptop harness possible.
+  # Pinned like Synapse and Dex are: a policy change inside a new MAS release
+  # would change which redirect URIs it accepts, which is the thing this
+  # harness exists to notice in the app rather than in the provider.
+  mas:
+    image: ghcr.io/element-hq/matrix-authentication-service:1.30.0
+    profiles: ["oidc"]
+    depends_on:
+      oidc-db-init:
+        condition: service_completed_successfully
+    volumes:
+      - ./config/mas:/data/conf:ro
+    command: ["server", "-c", "/data/conf/config.yaml"]
+    ports:
+      - "8090:8080"
+    networks:
+      - substitution_network
+
+  # The delegating homeserver. Config: config/synapse-oidc/homeserver.yaml.
+  synapse-oidc:
+    image: matrixdotorg/synapse:v1.166.0
+    profiles: ["oidc"]
+    depends_on:
+      oidc-db-init:
+        condition: service_completed_successfully
+    environment:
+      SYNAPSE_SERVER_NAME: oidc.matrix.local
+      SYNAPSE_REPORT_STATS: "no"
+      UID: "991"
+      GID: "991"
+    volumes:
+      - /data
+      - ./config/synapse-oidc:/data/conf
+    ports:
+      - "8009:8009"
+    networks:
+      - substitution_network
+    entrypoint: /bin/bash
+    command: -c "exec python3 -m synapse.app.homeserver --config-path=/data/conf/homeserver.yaml --config-path=/data/conf/log.yaml"
+
   # Redis cache (optional, for session caching)
   redis:
     image: redis:7-alpine

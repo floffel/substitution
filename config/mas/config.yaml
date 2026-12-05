@@ -1,0 +1,115 @@
+# Matrix Authentication Service, for the local OIDC harness only.
+#
+# `docker compose --profile oidc up` starts this beside a second Synapse
+# (config/synapse-oidc) so the app's native OIDC login (MSC2964/2966) can be
+# exercised against a server that really delegates its auth. See
+# scripts/oidc_stack.sh.
+#
+# Generated with `mas-cli config generate`, then edited. Everything below —
+# the encryption secret, the signing keys, the shared secret, the passwords —
+# is throwaway test material for a stack that never leaves a laptop, in the
+# same spirit as the Synapse signing key and macaroon secret next door. Do not
+# copy any of it into a deployment, and regenerate it with
+# `mas-cli config generate` if this file ever needs new keys.
+
+http:
+  listeners:
+  - name: web
+    resources:
+    - name: discovery
+    - name: human
+    - name: oauth
+    - name: compat
+    - name: graphql
+    - name: assets
+    binds:
+    - address: '[::]:8080'
+    proxy_protocol: false
+  - name: internal
+    resources:
+    - name: health
+    binds:
+    - host: localhost
+      port: 8081
+    proxy_protocol: false
+  trusted_proxies:
+  - 192.168.0.0/16
+  - 172.16.0.0/12
+  - 10.0.0.0/10
+  - 127.0.0.1/8
+  - fd00::/8
+  - ::1/128
+  public_base: http://localhost:8090/
+  issuer: http://localhost:8090/
+database:
+  uri: postgresql://mas:mas_password@postgres:5432/mas
+  max_connections: 10
+  min_connections: 0
+  connect_timeout: 30
+  idle_timeout: 600
+  max_lifetime: 1800
+email:
+  from: '"Authentication Service" <root@localhost>'
+  reply_to: '"Authentication Service" <root@localhost>'
+  transport: blackhole
+secrets:
+  encryption: cfd6646711368fd7b47fd7773ac8f7d6a1403d9f462f0bce11a72d2934895bbe
+  keys:
+  - key: |
+      -----BEGIN RSA PRIVATE KEY-----
+      MIIEowIBAAKCAQEAqts42uxToSd40pleGUa9IjODflMLZXF15GuXI8WlMTPT81ZF
+      13NWt802z+AklZR9uqYp8/iDp9QK3bgMT0Us7eBLx3Uzv3/sJmcGbfGKmQL4kSN4
+      hnpgDTjxDdvT0NfhuoDt/npn8HYXYMkCtmmRNvfPb106l8LhzccF8eU+o852+PeD
+      lvMiczKqZDTBZNB+hlOKeCmk/SKqGHZ57AIcS6zqj6yl5Dy9j3DpZ2wOqX98ioel
+      4MTGva6wrFwjDjwL8hiMVIzlSatE3ECDuM96QqV5Cf/EbtIxoQC6DYbgz0N/Z0ct
+      Ra3MiajzGwuyjfDV9QimSjgwR+Q9JhYhojkzeQIDAQABAoIBAACQ00JeT/STpeHE
+      ojwhMNUhKIlNixcd5g8IkCqNJ/veuQ/wNDD/b8USB+FuU5CvOi9ZB4CITR9MI3ES
+      f+/vQbPT70xMxgwXR1flNW89woC5MsuAO5DubMz+aEXseWoSnOu6K4+RJjD0oyUt
+      5TVnahStg2FSBLSl74t34jwnzypJrlacJuwNDOdt89onXogpCtIPsBcAMTT4k1vP
+      S++Nw0jHOj3r8d6Jy8Pgea54qrjC6Jk5xnVxPhTSRsDXNZWqaRBL6gHtoSuZWzq/
+      Og4BbZUjN5qPX31FVpAFAlKQsrKhd3K1LxMUs4OJO2E4EaJlDZu9vb0SzIZ4Y2VP
+      kx0IcRECgYEA0M2bQcIxAszMk6RRQ4K8gbdblJVtFHM8zJLXVo9znymZiAxBH/vh
+      I3nV5F+izTgZgc2KJokLOxjAqYTCr+3rcNQxGM2CcA9DsBW7+WdZL/Gm7lbtR0ZM
+      AH6ruYPkybvyoDk+0IT0pTvKl3YdRxM8/7GdwT8OZlqtGTGJcmW2meUCgYEA0XnS
+      yBR+7rcViQ6rPF+hk7DgMA87utDwGA2yUF4XhxzAx8sptIbV72kVDVn0rXjprxPZ
+      TFudy0YhQgC2cOoNrlaOnQD7AVh0wqmqhoFC3ktU938xGntO8QHOHCxpJzQnfQ6d
+      Q6qSs2lNWe65gVjb8aO+Fs+K/+BXJqtxDOW8SgUCgYBOQwJSX2rnVcPIAurClxn4
+      tLUKuAcuhxLeypsTwqjfm0QEjjNKvanhFiVpd78ZlFFbKaMCVpNzDxAHec9PCaoZ
+      nC7a0Qx23AHO2haeoHH5WmXrJ4HAGUUbWl8bJah3RI7oJwy4M11PIV4J7yeCIF/Y
+      psYuTGglTQ9cRgjya9VJUQKBgHAzH1p51+9G82sBB2kEFAiGgd5cGnMa/K71jyAK
+      9fExznR1dnYyjp54m4UWPL8593kGWarTm7ZIbwHqXc4nH4LU6/hekROMbKXjuOno
+      jIeCtBUI9KUpjQP8IojmpMAR6GDMliGrWH5ulbbo7kXA8bYBLY0MR3h8klGtHJV6
+      7Bp9AoGBAJArorc9/6t7UEHIdhOTMZtCvV4ouvvn4KqYftFsjUD6QdXAtyBCPR1n
+      9tHAQQ7cnyI5pdjnnXbrg+HxbhsAM3qTch56bABmk56Dv8Skoh1BED63IBbQlWAj
+      8A4CjUmBZObZvYdLzLfc7zHARm1UeY4QMAcUIcHuMhHyuPDeRhYX
+      -----END RSA PRIVATE KEY-----
+  - key: |
+      -----BEGIN EC PRIVATE KEY-----
+      MHcCAQEEIC8tH6aGJm0wapesExAddV29C++ilgITMrEl1iZE4mpToAoGCCqGSM49
+      AwEHoUQDQgAE0UHb/cQZ71UGsaxYN9hzumDAlI91EqoZoMoCB2MHDBODNjHM+/BO
+      zksiAfWXyZXEG0g7jwC7/e8DI2Go3pCoSw==
+      -----END EC PRIVATE KEY-----
+  - key: |
+      -----BEGIN EC PRIVATE KEY-----
+      MIGkAgEBBDA50icfVl+onIjQDKvy0Znr+qvusocqWYmpfrF+nvFzv6v8fzJZgvLB
+      ptGWgh5ZqzSgBwYFK4EEACKhZANiAAQCQ7DtWb/1f6pjCltiEZ9ztVNaki+As6wL
+      +2jeBXHKhHGmgwWOx5X6RoVuUpwgLXM65OlS2/27IPsqRn46ML7QBytUK/2nEaBw
+      jnju8Kj8WQ9BqfyS8Doy8Duxt0KvyXU=
+      -----END EC PRIVATE KEY-----
+  - key: |
+      -----BEGIN EC PRIVATE KEY-----
+      MHQCAQEEIOLLNVoSduA36FAkPIf6h4TEcb7GkJAK/ZOCsrHDRQhKoAcGBSuBBAAK
+      oUQDQgAEwluudd4QIanXBxVbcXKH6VgLlBRko8//52qCK/5oL03FOo9DPsbejSbG
+      Ap4EQP+TGdxWz5m751jL76L6oxZsSg==
+      -----END EC PRIVATE KEY-----
+passwords:
+  enabled: true
+  schemes:
+  - version: 1
+    algorithm: argon2id
+  minimum_complexity: 0
+matrix:
+  kind: synapse
+  homeserver: oidc.matrix.local
+  secret: oidc_test_mas_synapse_secret
+  endpoint: http://synapse-oidc:8009/
