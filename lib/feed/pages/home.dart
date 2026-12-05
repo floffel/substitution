@@ -3,6 +3,7 @@ import '/feed/services/feed_paginator.dart';
 import '/feed/services/feed_state_cache.dart';
 import '/feed/services/matrix_room_timeline_adapter.dart';
 import '/feed/widgets/server_capability_banner.dart';
+import '/post/models/poll_view.dart';
 import '/post/widgets/post.dart';
 import '/shared/services/loading_service.dart';
 import '/shared/services/matrix_server_capabilities.dart';
@@ -71,7 +72,10 @@ class HomePageState extends State<HomePage> {
   // ── Search state ────────────────────────────────────────────────────────────
   bool _isSearchActive = false;
   String _searchQuery = '';
-  List<({Event origEvent, Event displayEvent})> _searchResults = [];
+  /// Search hits, each carrying the timeline its room opened so the card can
+  /// count a poll's votes and a post's reactions instead of showing neither.
+  List<({Event origEvent, Event displayEvent, Timeline timeline})>
+  _searchResults = [];
   bool _isSearching = false;
   final TextEditingController _searchController = TextEditingController();
   int _searchGeneration = 0;
@@ -380,7 +384,8 @@ class HomePageState extends State<HomePage> {
 
     try {
       final timelines = await _timelinesFuture;
-      final allResults = <({Event origEvent, Event displayEvent})>[];
+      final allResults =
+          <({Event origEvent, Event displayEvent, Timeline timeline})>[];
 
       for (final timeline in timelines) {
         if (generation != _searchGeneration) return; // stale query
@@ -391,18 +396,25 @@ class HomePageState extends State<HomePage> {
         final result = await room.searchEvents(
           searchTerm: trimmed,
           searchFunc: (event) {
-            if (event.type != 'm.room.message') return false;
+            if (event.type != 'm.room.message' &&
+                !PollView.isStartType(event.type)) {
+              return false;
+            }
             if (!_isVisiblePost(event)) return false;
             if (event.relationshipType == RelationshipTypes.edit ||
                 event.relationshipType == RelationshipTypes.thread ||
                 event.relationshipType == RelationshipTypes.reference) {
               return false;
             }
-            final body = event.body.toLowerCase();
+            // A poll has no body at all: its question lives in the poll
+            // content, so that is what a search has to match against.
+            final text =
+                (PollView.fromContent(event.content)?.question ?? event.body)
+                    .toLowerCase();
             final sender =
                 (event.senderFromMemoryOrFallback.displayName ?? '')
                     .toLowerCase();
-            return body.contains(lowerQuery) || sender.contains(lowerQuery);
+            return text.contains(lowerQuery) || sender.contains(lowerQuery);
           },
           limit: 50,
         );
@@ -411,6 +423,7 @@ class HomePageState extends State<HomePage> {
           allResults.add((
             origEvent: event,
             displayEvent: event.getDisplayEvent(timeline),
+            timeline: timeline,
           ));
         }
       }
@@ -489,6 +502,7 @@ class HomePageState extends State<HomePage> {
           child: PostWidget(
             event: item.origEvent,
             displayEvent: item.displayEvent,
+            timeline: item.timeline,
           ),
         );
       },

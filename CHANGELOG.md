@@ -67,11 +67,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rather than guessed at. Also `cached_network_image` 4.1.1, `flutter_map` 8.4.0, `octo_image`
   2.3.0.
 
+### Fixed
+- **Polls in the surfaces that left them out.** Feed search never matched a poll: a poll has no
+  `body` to match against and its event type is not `m.room.message`. The question is what a
+  search hits now, and every result carries its room's `Timeline`, so the card counts the votes
+  instead of showing none. The room preview sheet dropped polls from its list outright and now
+  states the question, because a peek is not a join — nothing to vote with, no relation events
+  to count. `PollSummary` (`lib/post/widgets/display/poll_summary.dart`) is that statement,
+  shared with the chat bubbles that used to draw one by hand.
+
 ### Tests
-- 414 tests, up from 381: poll parsing and tallying (`test/unit/poll_view_test.dart`), the poll
-  card including a live vote and a closed poll (`test/post/poll_display_test.dart`), the delayed
-  send request and its fallbacks (`test/unit/delayed_send_test.dart`), the recent emoji ranking
-  and row, and the keystore backend.
+- 440 tests, up from 381: poll parsing, tallying and both identifier families
+  (`test/unit/poll_view_test.dart`), the events a vote and a close write
+  (`test/unit/poll_actions_test.dart`), the poll card including a live vote, a multiple choice
+  vote and a closed poll (`test/post/poll_display_test.dart`), the delayed send request and its
+  fallbacks (`test/unit/delayed_send_test.dart`), the recent emoji ranking and row, and the
+  keystore backend.
 - `createMockRoom()` now hands every mock room a client with empty account data. Widgets reach
   the client through their room, so a room without one used to blow up as soon as a widget
   looked anything up there.

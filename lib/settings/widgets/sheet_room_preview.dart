@@ -8,6 +8,8 @@ import 'package:matrix/matrix.dart';
 import 'package:provider/provider.dart';
 
 import '/post/widgets/post.dart';
+import '/post/models/poll_view.dart';
+import '/post/widgets/display/poll_summary.dart';
 import '/shared/models/substitution_room.dart';
 import '/shared/services/substitution_service.dart';
 import '/shared/widgets/post_skeleton.dart';
@@ -77,7 +79,8 @@ class _RoomPreviewSheetState extends State<RoomPreviewSheet> {
             timeline.events
                 .where(
                   (e) =>
-                      e.type == 'm.room.message' &&
+                      (e.type == 'm.room.message' ||
+                          PollView.isStartType(e.type)) &&
                       e.relationshipType != RelationshipTypes.reference &&
                       e.relationshipType != RelationshipTypes.thread &&
                       e.relationshipType != RelationshipTypes.edit,
@@ -406,11 +409,21 @@ class _RoomPreviewSheetState extends State<RoomPreviewSheet> {
                 '/room/${post.origEvent.roomId}/${post.origEvent.eventId}',
               );
             },
-            child: PostWidget(
-              event: post.origEvent,
-              displayEvent: post.displayEvent,
-              isDetailView: true,
-            ),
+            // A peek is not a join: there is nothing to vote with and no
+            // relation events to count, so a poll is stated, not answered.
+            child: PollView.isStartType(post.origEvent.type)
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20.0,
+                      vertical: 10.0,
+                    ),
+                    child: PollSummary(event: post.origEvent),
+                  )
+                : PostWidget(
+                    event: post.origEvent,
+                    displayEvent: post.displayEvent,
+                    isDetailView: true,
+                  ),
           ),
         ),
         const SizedBox(height: 16),

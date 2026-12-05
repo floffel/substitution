@@ -127,6 +127,12 @@ SDK only knows one of the two spellings.
 - A poll start is **not** an `m.room.message`, so it has to be whitelisted in
   `MatrixRoomTimelineAdapter._isFeedPost()` or it never reaches the feed. Its responses and its
   end event are `m.reference` relations, which that same filter already drops.
+  Every other surface opts in separately, and not all of them can vote: feed search matches on
+  the parsed question (a poll carries no `body`) and has to hand the result card a `Timeline`,
+  because no timeline means no votes to count; the chat list, the chat bubbles and the room
+  preview sheet state the question through `PollSummary`
+  (`lib/post/widgets/display/poll_summary.dart`), and the preview sheet cannot do more because
+  a peek is not a join.
 - `Event.messageType` reports `m.text` for a poll (the content carries no `msgtype`), so the
   event-type check has to happen before the text branch in `PostWidget.build`.
 - Responses are separate events that a paged timeline does not necessarily hold, which is why
