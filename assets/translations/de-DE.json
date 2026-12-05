@@ -647,6 +647,7 @@
         "media_message": "Mediendatei",
         "conversation_started": "Unterhaltung gestartet",
         "error_loading": "Unterhaltung konnte nicht geladen werden.",
+        "poll_message": "Umfrage",
         "error_sending": "Nachricht konnte nicht gesendet werden.",
         "view_profile": "Profil anzeigen",
         "attach_file": "Datei anhängen",

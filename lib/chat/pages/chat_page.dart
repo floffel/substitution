@@ -12,6 +12,7 @@ import '/shared/widgets/avatar.dart';
 import '/shared/widgets/mxc_image.dart';
 import '/shared/services/notification_service.dart';
 import '/write/widgets/send_progress_dialog.dart';
+import '/post/models/poll_view.dart';
 
 class ChatPage extends StatefulWidget {
   final String roomId;
@@ -237,7 +238,8 @@ class _ChatPageState extends State<ChatPage> {
     return (_timeline?.events ?? [])
         .where(
           (e) =>
-              e.type == EventTypes.Message &&
+              (e.type == EventTypes.Message ||
+                  e.type == PollEventContent.startType) &&
               !e.redacted &&
               e.messageType.isNotEmpty,
         )
@@ -301,7 +303,33 @@ class _ChatPageState extends State<ChatPage> {
 
     // Build the bubble content based on message type
     final Widget content;
-    if (event.messageType == MessageTypes.Text) {
+    if (event.type == PollEventContent.startType) {
+      // A chat bubble only states the question. Tallying votes needs the
+      // poll's aggregated responses, which the room feed has and this
+      // timeline does not.
+      final question = PollView.fromContent(event.content)?.question;
+      content = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.poll_rounded,
+            size: 18,
+            color: isMe ? colorScheme.onPrimary : colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              question?.isNotEmpty == true
+                  ? question!
+                  : 'chat.poll_message'.tr(),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: isMe ? colorScheme.onPrimary : colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ],
+      );
+    } else if (event.messageType == MessageTypes.Text) {
       content = Text(
         event.body,
         style: theme.textTheme.bodyMedium?.copyWith(

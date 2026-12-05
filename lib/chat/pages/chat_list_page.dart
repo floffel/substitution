@@ -8,6 +8,7 @@ import 'package:easy_localization/easy_localization.dart';
 
 import '/shared/utils/relative_time.dart';
 import '/shared/widgets/avatar.dart';
+import '/post/models/poll_view.dart';
 
 class ChatListPage extends StatefulWidget {
   const ChatListPage({super.key});
@@ -89,6 +90,13 @@ class _ChatListPageState extends State<ChatListPage> {
         }
       } else if (lastEvent.type == EventTypes.RoomMember) {
         lastMessageText = 'chat.conversation_started'.tr();
+      } else if (lastEvent.type == PollEventContent.startType) {
+        // The question lives in the poll start content, not in `body`, which a
+        // poll does not carry.
+        final question = PollView.fromContent(lastEvent.content)?.question;
+        lastMessageText = question != null && question.isNotEmpty
+            ? '📊 $question'
+            : 'chat.poll_message'.tr();
       }
       lastMessageTime = relativeTime(lastEvent.originServerTs);
     }

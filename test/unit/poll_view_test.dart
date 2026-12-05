@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
-import 'package:substitution/post/widgets/display/poll_display.dart';
+import 'package:substitution/post/models/poll_view.dart';
 
 /// What `Room.startPoll` puts on the wire, spelled out so the parser is tested
 /// against the real event rather than against a shape I invented.

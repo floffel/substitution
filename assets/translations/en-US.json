@@ -657,6 +657,7 @@
         "media_message": "Media",
         "conversation_started": "Conversation started",
         "error_loading": "Could not load this conversation.",
+        "poll_message": "Poll",
         "error_sending": "Failed to send message.",
         "view_profile": "View profile",
         "attach_file": "Attach file",
