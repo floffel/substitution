@@ -10,6 +10,7 @@ class SubstitutionService extends ChangeNotifier {
   final Set<String> _substitutionRoomIds = {};
   Future<void>? _initFuture;
   StreamSubscription? _syncSubscription;
+  StreamSubscription? _decryptedSubscription;
   bool _isRefreshingFromLocal = false;
   bool _initialized = false;
 
@@ -28,25 +29,48 @@ class SubstitutionService extends ChangeNotifier {
       _syncSubscription = _client.onSyncStatus.stream.listen((status) {
         if (status.status == SyncStatus.finished) {
           unawaited(_refreshFromLocalRooms());
-          // Throttled notification to avoid rapid refresh loops in the UI
-          final now = DateTime.now();
-          if (_lastSyncNotify == null ||
-              now.difference(_lastSyncNotify!) > const Duration(seconds: 2)) {
-            _lastSyncNotify = now;
-            notifyListeners();
-          }
+          _notifyThrottled();
         }
       });
     } catch (e) {
       // In tests, MockClient.onSyncStatus might be null if not stubbed.
     }
+
+    // A room key can arrive after the event it unlocks, and the SDK hands the
+    // decrypted event to onDecryptedTimelineEvent (matrix 17.1+). A post that
+    // came in as "Unable to decrypt" would otherwise keep showing that until an
+    // unrelated sync woke the feed. Its own try/catch, because the sync listener
+    // above being unavailable is no reason to lose this one.
+    try {
+      _decryptedSubscription = _client.onDecryptedTimelineEvent.stream.listen((
+        Event event,
+      ) {
+        if (_substitutionRoomIds.contains(event.roomId.toString())) {
+          _notifyThrottled();
+        }
+      });
+    } catch (e) {
+      // Same story as above: an unstubbed mock hands back null here.
+    }
   }
 
   DateTime? _lastSyncNotify;
 
+  /// Notifies at most every two seconds, so a burst of events cannot turn the
+  /// feed into a refresh loop.
+  void _notifyThrottled() {
+    final now = DateTime.now();
+    if (_lastSyncNotify == null ||
+        now.difference(_lastSyncNotify!) > const Duration(seconds: 2)) {
+      _lastSyncNotify = now;
+      notifyListeners();
+    }
+  }
+
   @override
   void dispose() {
     _syncSubscription?.cancel();
+    _decryptedSubscription?.cancel();
     super.dispose();
   }
 

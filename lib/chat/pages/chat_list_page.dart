@@ -20,6 +20,7 @@ class _ChatListPageState extends State<ChatListPage> {
   Client get client => Provider.of<Client>(context, listen: false);
 
   StreamSubscription? _syncSub;
+  StreamSubscription? _decryptedSub;
 
   @override
   void initState() {
@@ -27,11 +28,19 @@ class _ChatListPageState extends State<ChatListPage> {
     _syncSub = client.onSync.stream.listen((_) {
       if (mounted) setState(() {});
     });
+    // The list previews each conversation's last event, and a room key can
+    // arrive after the event it unlocks. When that late decryption lands, the
+    // preview of an encrypted message has to be redrawn now, not on the next
+    // sync.
+    _decryptedSub = client.onDecryptedTimelineEvent.stream.listen((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
   void dispose() {
     _syncSub?.cancel();
+    _decryptedSub?.cancel();
     super.dispose();
   }
 

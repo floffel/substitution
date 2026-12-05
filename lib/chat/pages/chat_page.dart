@@ -36,6 +36,7 @@ class _ChatPageState extends State<ChatPage> {
   bool _isLoadingHistory = false;
 
   StreamSubscription? _syncSub;
+  StreamSubscription? _decryptedSub;
 
   @override
   void initState() {
@@ -54,6 +55,13 @@ class _ChatPageState extends State<ChatPage> {
         _markAsRead();
       }
     });
+    // A room key often arrives after the event it unlocks, and the SDK then
+    // hands the decrypted event to onDecryptedTimelineEvent. Without this the
+    // "Unable to decrypt" bubble stays on screen until some later sync happens
+    // to rebuild the page.
+    _decryptedSub = client.onDecryptedTimelineEvent.stream.listen((event) {
+      if (mounted && event.roomId == RoomId(widget.roomId)) setState(() {});
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _initTimeline());
   }
 
@@ -64,6 +72,7 @@ class _ChatPageState extends State<ChatPage> {
     _inputController.dispose();
     _scrollController.dispose();
     _syncSub?.cancel();
+    _decryptedSub?.cancel();
     super.dispose();
   }
 
