@@ -59,8 +59,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   their homeserver had to run a gateway speaking UnifiedPush is gone — it never does.
 - **Session and Olm account in the keystore.** `SecureStorageBackend`
   (`lib/shared/services/secure_storage_backend.dart`) mirrors the access token, the SSSS cache
-  and the Olm account into the platform keystore (Android/iOS/desktop; a no-op on web), wired
-  into `MatrixSdkDatabase.init`.
+  and the Olm account into the platform keystore — Android, iOS and macOS, where the keystore
+  is the platform's own — wired into `MatrixSdkDatabase.init`. Web and Linux stay on the
+  database alone: the browser's IndexedDB is the same trust domain as the page, and Linux'
+  keystore is a D-Bus service that a session need not be running at all.
 - **Dehydrated devices (MSC3814).** `enableDehydratedDevices: true` lets the homeserver hold a
   device account for a session that is asleep, so to-device traffic — room keys above all — is
   waiting on the next wake-up instead of being lost. The SDK runs the setup at the end of crypto
@@ -117,6 +119,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   2.3.0.
 
 ### Fixed
+- **iOS push never got a channel, and Linux lost its startup to the keystore.**
+  `configureFlutterEngine:` is gone from `FlutterAppDelegate` in Flutter 3.50, so the APNs
+  channels are now attached in `didInitializeImplicitFlutterEngine:` (plugin registration
+  stays where it was: doing it in both places registers every plugin twice). And every
+  Linux CI shard died inside `Client.init()` with nothing on stdout, so the keystore
+  mirroring is off there — Linux keeps what it had before the backend existed, and
+  `[BOOT]` markers around the database, the client and the mount say which phase a silent
+  startup death happened in.
 - **The sign-in redirect a provider would not register.** Native OIDC login came back on
   `substitution://login-callback`, the app-link scheme, and a conformant provider refuses that:
   Matrix Authentication Service's default client-registration policy takes a custom scheme only

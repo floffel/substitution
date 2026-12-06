@@ -118,6 +118,34 @@ to say. `docs/push-gateway.md` is the operator-facing version of all of this.
   flutter_secure_storage brings `tink-android` while UnifiedPush's connector brings `tink`;
   two coordinates, the same classes, and AGP's duplicate-class check fails the build.
 
+### Platform traps that cost a release
+
+- **`configureFlutterEngine:` no longer exists on `FlutterAppDelegate`.** Flutter
+  3.50 removed it as part of deferred plugin registration, so iOS method channels
+  have to be attached inside
+  `didInitializeImplicitFlutterEngine(FlutterImplicitEngineBridge)`
+  (`ios/Runner/AppDelegate.swift`), taking the messenger from
+  `applicationRegistrar.messenger()`. Overriding the old name compiles nowhere:
+  every iOS shard fails with "Method does not override any method from its
+  superclass". There is no Xcode and no CocoaPods on the dev machine, so **CI is
+  the only compile check `ios/Runner/` gets** — treat Swift edits as unverified
+  until a tag run says otherwise.
+- **The web job runs the unit suite in Chrome.** Anything under `test/` that
+  asserts native behavior (`Platform.isIOS`, a custom redirect scheme, a keystore
+  that is a no-op on the web) has to branch on `kIsWeb` or skip, or the release
+  pipeline dies in that phase. Reproduce locally with
+  `flutter test --platform=chrome test/unit/foo_test.dart`.
+- **Linux has no keystore in CI.** Its "keystore" is a D-Bus Secret Service
+  (gnome-keyring, KWallet) that a headless session does not run, and with the
+  mirroring wired in, every Linux shard died inside `Client.init()` with nothing
+  on stdout. `SecureStorageBackend.forDatabase()` therefore returns `null` on
+  Linux; Android, iOS and macOS keep it.
+- **Integration tests do not run on a push to `main`.** The matrix jobs are gated
+  on `!(push && refs/heads/main)`, so a green main push says nothing about E2E —
+  only a tag run (or a PR) builds the app for Android, iOS, Linux and Chrome.
+  That is why a broken release can sit unnoticed: `v1.12.0`'s tag run failed, its
+  `All Tests Passed` gate failed with it, and every deploy job was skipped.
+
 ### Polls (MSC3381)
 
 The composer (`lib/write/pages/pollmessage.dart`) rides the matrix SDK's MSC3381 extension
