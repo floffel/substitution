@@ -702,6 +702,9 @@ void main() async {
     );
     globalDatabase = database;
 
+    // Startup markers: a desktop Linux shard dies during startup now and then,
+    // with nothing on stdout to say where. These phases are the candidates.
+    debugPrint('[BOOT] opening the database');
     matrixDatabase = await MatrixSdkDatabase.init(
       "Substitution",
       database: database,
@@ -712,8 +715,10 @@ void main() async {
     );
   } else {
     // Web support: use default (IndexedDB)
+    debugPrint('[BOOT] opening the database');
     matrixDatabase = await MatrixSdkDatabase.init("Substitution");
   }
+  debugPrint('[BOOT] database ready');
 
   final client = Client(
     "Substitution",
@@ -748,7 +753,9 @@ void main() async {
   globalMatrixClient = client;
 
   await EasyLocalization.ensureInitialized();
+  debugPrint('[BOOT] initializing the client');
   await client.init();
+  debugPrint('[BOOT] client initialized');
 
   // Initialize local push notifications (no Firebase required).
   // Skip in integration tests to avoid notification permission prompts.
