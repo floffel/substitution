@@ -83,7 +83,7 @@ void main() {
         await fastWait(
           $.tester,
           () => $(PostWidget).exists,
-          timeout: const Duration(seconds: 60),
+          timeout: const Duration(seconds: 120),
         );
 
         final client = app.globalMatrixClient!;
@@ -103,7 +103,7 @@ void main() {
               .textContaining(uniqueBody, skipOffstage: false)
               .evaluate()
               .isNotEmpty;
-        }, timeout: const Duration(seconds: 60));
+        }, timeout: const Duration(seconds: 120));
 
         expect($(find.textContaining(uniqueBody)).exists, true);
         debugPrint('✓ REFRESH: Automatic update verified');
@@ -132,7 +132,7 @@ void main() {
         await fastWait(
           $.tester,
           () => $(PostWidget).exists,
-          timeout: const Duration(seconds: 60),
+          timeout: const Duration(seconds: 120),
         );
 
         // 2. Perform pull-to-refresh

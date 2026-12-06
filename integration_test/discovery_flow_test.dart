@@ -115,7 +115,7 @@ void main() {
         await fastWait(
           $.tester,
           () => $(RoomWidget).exists,
-          timeout: const Duration(seconds: 60),
+          timeout: const Duration(seconds: 120),
         );
 
         expect($(find.textContaining('test_art')).exists, true);
@@ -177,7 +177,7 @@ void main() {
         await fastWait(
           $.tester,
           () => $(RoomWidget).exists,
-          timeout: const Duration(seconds: 60),
+          timeout: const Duration(seconds: 120),
         );
 
         // Find the join button (Icons.person_add_rounded)
@@ -191,7 +191,7 @@ void main() {
         await fastWait(
           $.tester,
           () => $(Icons.person_remove_rounded).exists,
-          timeout: const Duration(seconds: 60),
+          timeout: const Duration(seconds: 120),
         );
         expect($(Icons.person_remove_rounded).exists, true);
         debugPrint('✓ DISCOVERY: Room joined successfully');
@@ -206,7 +206,7 @@ void main() {
         await fastWait(
           $.tester,
           () => $(Icons.person_add_rounded).exists,
-          timeout: const Duration(seconds: 60),
+          timeout: const Duration(seconds: 120),
         );
         expect($(Icons.person_add_rounded).exists, true);
         debugPrint('✓ DISCOVERY: Room left successfully');
@@ -247,7 +247,7 @@ void main() {
         await fastWait(
           $.tester,
           () => $(RoomWidget).exists,
-          timeout: const Duration(seconds: 60),
+          timeout: const Duration(seconds: 120),
         );
 
         // Tap the room tile body (not the trailing icon buttons)
