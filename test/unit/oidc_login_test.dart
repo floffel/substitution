@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,6 +15,11 @@ Map<String, Object?> clientJson({String clientId = 'client-1'}) => {
   'client_uri': 'https://app.substitution.art',
 };
 
+/// Where a provider returns the user: a custom scheme on native, an ordinary URL
+/// on the deployed page. The app derives it per platform, so the fixtures here
+/// have to as well.
+final String redirect = OidcLogin.redirectUri();
+
 OidcClientData clientData({String clientId = 'client-1'}) =>
     OidcClientData.fromJson(clientJson(clientId: clientId));
 
@@ -23,8 +29,8 @@ OidcLoginSession session({
 }) => OidcLoginSession(
   oidcClientData: clientData(),
   authenticationUri: Uri.parse('https://auth.example.org/authorize'),
-  // The scheme a provider really returns the user on, see redirectUri().
-  redirectUri: Uri.parse('art.substitution.app:/login-callback'),
+  // The URI a provider really returns the user on, see redirectUri().
+  redirectUri: Uri.parse(redirect),
   codeVerifier: verifier,
   state: state,
 );
@@ -93,7 +99,7 @@ Future<void> seedPending({
       'client': clientData(clientId: clientId).toJson(),
       'code_verifier': verifier,
       'state': state,
-      'redirect_uri': 'art.substitution.app:/login-callback',
+      'redirect_uri': redirect,
       'authentication_uri': 'https://auth.example.org/authorize',
     }),
   );
@@ -151,6 +157,19 @@ void main() {
 
   group('the redirect URI', () {
     test('is the reverse DNS of the client_uri on native', () {
+      if (kIsWeb) {
+        // A browser has no custom scheme to register, so the callback is a URL
+        // on the deployment the user is looking at. What still has to hold —
+        // and what MSC2966 rejects a mismatch of — is that it shares its host
+        // with client_uri. Both are derived from the same base href, which is
+        // the whole reason a project page can sign in at all.
+        expect(
+          Uri.parse(OidcLogin.redirectUri()).host,
+          OidcLogin.clientUri().host,
+        );
+        return;
+      }
+
       // The relationship a Matrix Authentication Service enforces: its default
       // client-registration policy answers anything else with
       // invalid_redirect_uri, and then no OIDC login can start at all.
@@ -161,17 +180,27 @@ void main() {
     });
 
     test('carries no authority, which the same policy requires', () {
-      // A doubled colon reads as a host and is refused for that reason.
-      expect(Uri.parse(OidcLogin.redirectUri()).authority, isEmpty);
+      // A doubled colon reads as a host and is refused for that reason. A
+      // browser callback is an ordinary origin URL, so there it is the
+      // authority that makes the URI usable.
+      expect(
+        Uri.parse(OidcLogin.redirectUri()).authority,
+        kIsWeb ? isNotEmpty : isEmpty,
+      );
     });
 
     test('still lands on the login callback route', () {
       // The deep-link handler builds the route from host plus path, so an
-      // empty host and a leading slash is what a dotted scheme needs.
+      // empty host and a leading slash is what a dotted scheme needs. On web
+      // the router is seeded from the address bar instead, so the callback has
+      // to be the last segment of a path.
       final callback = Uri.parse(OidcLogin.redirectUri());
 
-      expect(callback.host, isEmpty);
-      expect(callback.path, '/login-callback');
+      expect(callback.host, kIsWeb ? isNotEmpty : isEmpty);
+      expect(
+        callback.path,
+        kIsWeb ? endsWith('/login-callback') : '/login-callback',
+      );
     });
   });
 
@@ -228,10 +257,7 @@ void main() {
       final used = oidc.exchanges.single;
       expect(used.codeVerifier, 'v-42');
       expect(used.state, 'ours');
-      expect(
-        used.redirectUri.toString(),
-        'art.substitution.app:/login-callback',
-      );
+      expect(used.redirectUri.toString(), redirect);
       expect(used.oidcClientData.clientId, 'c-9');
     });
 
@@ -290,16 +316,15 @@ void main() {
       final uri = await oidc.start();
 
       expect(uri.toString(), 'https://auth.example.org/authorize');
-      expect(
-        oidc.registeredFor.single.toString(),
-        'art.substitution.app:/login-callback',
-      );
+      // The URI the provider was told about is the URI the app will return to;
+      // its shape per platform is the redirect-URI group's business.
+      expect(oidc.registeredFor.single.toString(), OidcLogin.redirectUri());
       final prefs = await SharedPreferences.getInstance();
       expect(jsonDecode(prefs.getString(OidcLogin.pendingKey)!), {
         'client': clientJson(clientId: 'fresh'),
         'code_verifier': 'verifier-1',
         'state': 'state-1',
-        'redirect_uri': 'art.substitution.app:/login-callback',
+        'redirect_uri': OidcLogin.redirectUri(),
         'authentication_uri': 'https://auth.example.org/authorize',
       });
     });

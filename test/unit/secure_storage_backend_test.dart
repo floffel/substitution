@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:substitution/shared/services/secure_storage_backend.dart';
 
@@ -6,7 +7,10 @@ void main() {
 
   group('SecureStorageBackend', () {
     test('offers the keystore hook to the database off the web', () {
-      expect(SecureStorageBackend.forDatabase(), isNotNull);
+      // IndexedDB already holds the session in the same trust domain as the
+      // page, so mirroring it would be theatre; there is no keystore to mirror
+      // into either.
+      expect(SecureStorageBackend.forDatabase(), kIsWeb ? isNull : isNotNull);
     });
 
     test('degrades to the database instead of throwing', () async {
@@ -20,6 +24,6 @@ void main() {
       expect(await storage.read('client_data_Substitution'), isNull);
       await storage.write('client_data_Substitution', '{"token":"x"}');
       await storage.delete('client_data_Substitution');
-    });
+    }, skip: kIsWeb ? 'the web has no keystore to degrade' : false);
   });
 }
