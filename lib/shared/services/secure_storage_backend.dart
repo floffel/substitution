@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -25,6 +27,13 @@ class SecureStorageBackend {
   /// The `secureStorage` argument for `MatrixSdkDatabase.init`, or `null` where
   /// there is no keystore to write to. Web keeps its session in IndexedDB, which
   /// is the same trust domain as the page, so mirroring it would be theatre.
+  ///
+  /// Linux is held back rather than trusted. Its keystore is not a syscall but a
+  /// D-Bus service — gnome-keyring, KWallet — that a headless session does not
+  /// run, and the Linux CI shards die inside `Client.init()` with nothing on
+  /// stdout while this mirroring is wired in. Until that is understood the
+  /// desktop keeps exactly what it had before this backend existed: the session
+  /// in its database, and no second place to lose.
   static ({
     Future<void> Function(String key) delete,
     Future<String?> Function(String key) read,
@@ -32,6 +41,10 @@ class SecureStorageBackend {
   })?
   forDatabase() {
     if (kIsWeb) return null;
+    if (Platform.isLinux) {
+      _warnOnce('use the keystore on Linux', 'no keystore on this platform');
+      return null;
+    }
     return (read: _read, write: _write, delete: _delete);
   }
 
