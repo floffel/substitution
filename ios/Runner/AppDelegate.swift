@@ -4,7 +4,9 @@ import UserNotifications
 import workmanager_apple
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, FlutterStreamHandler {
+@objc class AppDelegate: FlutterAppDelegate,
+                        FlutterImplicitEngineDelegate,
+                        FlutterStreamHandler {
   private static let apnsChannelName = "art.substitution/apns"
   private static let apnsEventsChannelName = "art.substitution/apns/events"
 
@@ -18,6 +20,11 @@ import workmanager_apple
   private var apnsFailure: String?
 
   private var apnsEvents: FlutterEventSink?
+
+  /// Channels are held here because a channel that is deallocated takes its
+  /// handler with it, and the messenger does not retain them.
+  private var apnsMethods: FlutterMethodChannel?
+  private var apnsEventsChannel: FlutterEventChannel?
 
   override func application(
     _ application: UIApplication,
@@ -39,13 +46,26 @@ import workmanager_apple
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
-  override func configureFlutterEngine(_ flutterEngine: FlutterEngine) {
-    super.configureFlutterEngine(flutterEngine)
+  /// Attaches the APNs channels to the engine that Flutter created.
+  ///
+  /// Flutter 3.50 removed `configureFlutterEngine:` from `FlutterAppDelegate`;
+  /// the app template now receives the engine through this callback. The
+  /// messenger from `applicationRegistrar` is what a channel has to be built on.
+  ///
+  /// Plugin registration stays where it was, in `didFinishLaunchingWithOptions`.
+  /// Moving it in here would be the template's way, but doing it in both places
+  /// registers every plugin twice and doing it only here would leave the app
+  /// without plugins on a lifecycle that never calls back. Without these two
+  /// channels the Dart side reports `[Push] APNs events unavailable` and polling
+  /// covers the device, so a missed callback degrades push and nothing else.
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    let messenger = engineBridge.applicationRegistrar.messenger()
 
-    FlutterMethodChannel(
+    let methods = FlutterMethodChannel(
       name: AppDelegate.apnsChannelName,
-      binaryMessenger: flutterEngine.binaryMessenger
-    ).setMethodCallHandler { call, result in
+      binaryMessenger: messenger
+    )
+    methods.setMethodCallHandler { call, result in
       switch call.method {
       case "status":
         // Query only: the user gets asked when they turn push on, not on startup.
@@ -62,11 +82,16 @@ import workmanager_apple
         result(FlutterMethodNotImplemented)
       }
     }
+    apnsMethods = methods
 
-    FlutterEventChannel(
+    let events = FlutterEventChannel(
       name: AppDelegate.apnsEventsChannelName,
-      binaryMessenger: flutterEngine.binaryMessenger
-    ).setStreamHandler(self)
+      binaryMessenger: messenger
+    )
+    events.setStreamHandler(self)
+    apnsEventsChannel = events
+
+    NSLog("[Push] iOS APNs channels attached")
   }
 
   // MARK: - FlutterStreamHandler
