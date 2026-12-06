@@ -149,3 +149,10 @@ presence:
 # Synapse derives the feature from this ceiling: leave it unset and delayed
 # sends answer M_FORBIDDEN, and the app posts immediately instead.
 max_event_delay_duration: 5m
+
+# Synapse sizes its caches from the RAM it thinks the box has, and this box is a
+# CI runner that also hosts PostgreSQL, Redis, Dex, an X server and the desktop
+# app under test. The default factor reserves more than the test data can ever
+# use; three users and a handful of rooms do not need a cache.
+caches:
+  global_factor: 0.01
